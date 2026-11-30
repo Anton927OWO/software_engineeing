@@ -7,7 +7,17 @@
 
 > 這些程式是在沒有 Unity 的環境寫的，**還沒編譯過**。第一次執行時如果 Console 有錯誤，照錯誤訊息修正。
 
-前置：Unity 6000.3.19f1 已安裝 **Android Build Support**（含 OpenJDK、Android SDK & NDK）。
+前置：Unity 6.6 已安裝 **Android Build Support**（含 OpenJDK、Android SDK & NDK）。
+
+### 第 0 步：升級到 Unity 6.6（只做一次）
+
+專案原本是 6000.3.19f1。先單獨完成升級並 commit，再開始 XR 設定，出問題時比較好分辨原因。
+
+1. 用 Unity 6.6 打開專案，確認升級提示後等匯入完成。
+2. 看 Console：只處理**錯誤**（紅色），過時 API 的黃色警告先記下來即可。
+3. 跑 **Test Runner → EditMode 與 PlayMode**，確認既有 2D 關卡的測試還是通過。
+4. 單獨 commit：`chore: 升級 Unity 6.6`（包含 `ProjectSettings/`、`Packages/`、被升級的資產與 `.meta`）。
+5. 在群組公布確切版本號（`ProjectSettings/ProjectVersion.txt` 的 `m_EditorVersion`），請大家安裝同一版。
 
 1. **尋跡宜大 → MR 原型 → 1. 安裝 XR 套件**
    安裝 XR Interaction Toolkit、OpenXR、Meta OpenXR、AR Foundation、XR Plug-in Management。等編譯結束。

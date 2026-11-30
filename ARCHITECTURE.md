@@ -1,6 +1,6 @@
 # 尋跡宜大 MR 版｜技術架構
 
-> 原型範圍：Unity 6000.3.19f1、只支援 Meta Quest 3、只做 MR。不處理正式版輸出與多平台。
+> 原型範圍：Unity 6.6（版本號以 `ProjectVersion.txt` 為準）、只支援 Meta Quest 3、只做 MR。不處理正式版輸出與多平台。
 > 玩法設計見 `GOD.md`，分工見 `task.md`，開發規則見 `AGENTS.md`。
 
 ## 1. 設計原則
@@ -14,7 +14,7 @@
 
 由 Anton927OWO 統一安裝與更新，其他人不要修改 `Packages/manifest.json`。
 
-全部使用 **Unity 官方 XR 套件**（API 穩定、教學多、內建模擬器）。版本由 Package Manager 依 Unity 6000.3 決定。
+全部使用 **Unity 官方 XR 套件**（API 穩定、教學多、內建模擬器）。版本由 Package Manager 依 Unity 6.6 決定。
 
 | 套件 | 用途 |
 |---|---|
@@ -22,7 +22,7 @@
 | OpenXR ＋ Meta OpenXR | 在 Quest 3 上執行、passthrough |
 | AR Foundation 6.x | Passthrough 攝影機、平面偵測（找真實桌面，P1） |
 | XR Plug-in Management | 啟用 OpenXR |
-| 既有：URP 17.3、UGUI、Input System、TextMeshPro | 沿用 |
+| 既有：URP、UGUI、Input System、TextMeshPro | 沿用（版本隨 Unity 6.6） |
 
 **安裝與設定**：用選單「尋跡宜大 → MR 原型 → 1／2／3」完成，步驟見 `Assets/Common/XR/README.md`。專案設定（只由 Anton927OWO 修改）：平台 Android（Vulkan、ARM64、IL2CPP、最低 API 32）、OpenXR 啟用 Meta Quest 與手把、URP 關閉 HDR、MSAA 4x、Active Input Handling 維持 Input System（New）。
 

@@ -72,6 +72,7 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 ### Anton927OWO
 > 標示 `[~]` 的項目：程式與建置選單已寫好，**還沒在 Unity 編譯、也沒在 Quest 上測試**。Anton927OWO 在 Unity 執行 `Assets/Common/XR/README.md` 的步驟、修正錯誤後改成 `[x]`。
 
+- [ ] **A0** 專案升級到 Unity 6.6：跑既有 EditMode／PlayMode 測試確認 2D 關卡正常，單獨 commit，在群組公布確切版本號（步驟見 `Assets/Common/XR/README.md` 第 0 步）
 - [~] **A0** 安裝 XR 套件（XR Interaction Toolkit、OpenXR、Meta OpenXR、AR Foundation）；切換 Android；調整 URP 給 Quest 的設定（選單 1、2）
 - [~] **A0** `Common/XR/`、`TrackingNIU.XR.asmdef`、`MRCore` prefab（玩家物件＋passthrough）（選單 3）
 - [~] **A0** `XRLevelRoot`、範本場景 `Common/XR/Templates/L_Template_XR.unity`
@@ -92,6 +93,7 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 - [ ] 6 件文物模型決定來源（現成 CC0 模型、AI 生成 3D 或自製），開始製作
 
 ### 全組
+- [ ] 在 Unity Hub 安裝 Anton927OWO 公布的 Unity 6.6 版本（含 Android Build Support）；打開專案前先確認版本相同
 - [ ] 11/30 開工會議：確認本文件、決定木鏟改給哪一關、排好頭盔使用時段
 
 ---

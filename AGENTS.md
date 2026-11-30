@@ -17,8 +17,9 @@
 
 ## 環境
 
-- Unity **6000.3.19f1**（不要升級或降級）
-- URP 17.3、UGUI、TextMeshPro、Input System（New）
+- Unity **6.6**：確切版本號以 `ProjectSettings/ProjectVersion.txt` 為準，全組安裝**完全相同**的版本（含小版本號，例如 `6000.6.xfx`），並勾選 Android Build Support。不要自行升級或降級；要換版本由 Anton927OWO 統一處理。
+- Unity Hub 打開專案時如果跳出「版本不同」的提示，**按取消**，先安裝正確版本。
+- URP、UGUI、TextMeshPro、Input System（New）：版本隨 Unity 6.6 決定
 - XR Interaction Toolkit 3.x、OpenXR、Meta OpenXR、AR Foundation 6.x（安裝方式見 `Assets/Common/XR/README.md`）
 
 ## 擁有者規則（最重要）
