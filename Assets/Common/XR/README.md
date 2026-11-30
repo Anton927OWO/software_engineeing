@@ -5,9 +5,11 @@
 
 ## 第一次設定（Anton927OWO 執行一次）
 
-> 這些程式是在沒有 Unity 的環境寫的，**還沒編譯過**。第一次執行時如果 Console 有錯誤，照錯誤訊息修正。
+> 2026/11/30 已在 Unity 6000.6.5f1 跑完第 0～3 步與序章：編譯無錯誤、EditMode 127 個測試全過、三個確認場景在模擬器正常。**尚未在 Quest 3 實機測試。**
+>
+> 組員 pull 後請先執行 `git lfs pull`，否則圖片、字型、音效會是空的指標檔。
 
-前置：Unity 6.6 已安裝 **Android Build Support**（含 OpenJDK、Android SDK & NDK）。
+前置：Unity **6000.6.5f1**（Unity 6.6）已安裝 **Android Build Support**（含 OpenJDK、Android SDK & NDK）。版本號以 `ProjectSettings/ProjectVersion.txt` 為準，全組安裝完全相同的版本。
 
 ### 第 0 步：升級到 Unity 6.6（只做一次）
 
@@ -18,6 +20,12 @@
 3. 跑 **Test Runner → EditMode 與 PlayMode**，確認既有 2D 關卡的測試還是通過。
 4. 單獨 commit：`chore: 升級 Unity 6.6`（包含 `ProjectSettings/`、`Packages/`、被升級的資產與 `.meta`）。
 5. 在群組公布確切版本號（`ProjectSettings/ProjectVersion.txt` 的 `m_EditorVersion`），請大家安裝同一版。
+
+目前專案版本：`m_EditorVersion: 6000.6.5f1`（revision `3ff58d469c8a`）。
+
+### 第 1～3 步：XR 設定與序章
+
+第 0 步的 commit 完成後，依序執行下面的選單，最後跑 EditMode 測試。
 
 1. **尋跡宜大 → MR 原型 → 1. 安裝 XR 套件**
    安裝 XR Interaction Toolkit、OpenXR、Meta OpenXR、AR Foundation、XR Plug-in Management。等編譯結束。

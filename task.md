@@ -72,12 +72,13 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 ### Anton927OWO
 > 標示 `[~]` 的項目：程式與建置選單已寫好，**還沒在 Unity 編譯、也沒在 Quest 上測試**。Anton927OWO 在 Unity 執行 `Assets/Common/XR/README.md` 的步驟、修正錯誤後改成 `[x]`。
 
-- [ ] **A0** 專案升級到 Unity 6.6：跑既有 EditMode／PlayMode 測試確認 2D 關卡正常，單獨 commit，在群組公布確切版本號（步驟見 `Assets/Common/XR/README.md` 第 0 步）
-- [~] **A0** 安裝 XR 套件（XR Interaction Toolkit、OpenXR、Meta OpenXR、AR Foundation）；切換 Android；調整 URP 給 Quest 的設定（選單 1、2）
-- [~] **A0** `Common/XR/`、`TrackingNIU.XR.asmdef`、`MRCore` prefab（玩家物件＋passthrough）（選單 3）
-- [~] **A0** `XRLevelRoot`、範本場景 `Common/XR/Templates/L_Template_XR.unity`
-- [~] **A0** `LevelCatalog`：書海尋寶設為 `enabled: false`，同步更新受影響的測試
-- [ ] 在 Unity 跑完選單 1～3、EditMode 測試全過，12/1 晚上前合併 A0，並在群組通知大家 `git pull`
+- [x] **A0** 專案升級到 Unity 6.6（6000.6.5f1）：跑既有 EditMode／PlayMode 測試確認 2D 關卡正常，單獨 commit，在群組公布確切版本號（步驟見 `Assets/Common/XR/README.md` 第 0 步）
+- [x] **A0** 安裝 XR 套件（XR Interaction Toolkit、OpenXR、Meta OpenXR、AR Foundation）；切換 Android；調整 URP 給 Quest 的設定（選單 1、2）
+- [x] **A0** `Common/XR/`、`TrackingNIU.XR.asmdef`、`MRCore` prefab（玩家物件＋passthrough）（選單 3）
+- [x] **A0** `XRLevelRoot`、範本場景 `Common/XR/Templates/L_Template_XR.unity`
+- [x] **A0** `LevelCatalog`：書海尋寶設為 `enabled: false`，同步更新受影響的測試
+- [x] 在 Unity 跑完選單 1～3、EditMode 測試全過（127/127）
+- [ ] 12/1 晚上前合併 A0，並在群組通知大家 `git pull`
 
 ### Teatarossa
 - [ ] 百年軌跡、終章、知識列車的 MR 玩法定稿，更新 `GOD.md` 第 6 節
@@ -94,7 +95,7 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 
 ### 全組
 - [ ] 在 Unity Hub 安裝 Anton927OWO 公布的 Unity 6.6 版本（含 Android Build Support）；打開專案前先確認版本相同
-- [ ] 11/30 開工會議：確認本文件、決定木鏟改給哪一關、排好頭盔使用時段
+- [ ] 11/30 開工會議：確認本文件、決定木片改給哪一關（期中後文物重新分配：百年軌跡＝木鏟、停用的書海尋寶＝木片）、排好頭盔使用時段
 
 ---
 
