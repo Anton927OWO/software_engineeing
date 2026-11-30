@@ -78,7 +78,7 @@ namespace TrackingNIU.XR
                 else
                     _panel.AddButton(definition.DisplayName + "（模擬通關）", () => _manager.SimulateClear(level));
             }
-            _panel.AddButton("回到標題", _manager.ReturnToTitle);
+            _panel.AddButton("回到標題", () => _manager.ReturnToTitle());
         }
 
         void ShowResults(GameRun run)
@@ -96,7 +96,7 @@ namespace TrackingNIU.XR
 
             _panel.SetText("旅程完成", text.ToString());
             _panel.AddButton("再玩一次", () => _manager.StartNewGame());
-            _panel.AddButton("回到標題", _manager.ReturnToTitle);
+            _panel.AddButton("回到標題", () => _manager.ReturnToTitle());
         }
     }
 }

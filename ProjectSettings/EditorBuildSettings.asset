@@ -44,6 +44,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Results.unity
     guid: db12c1846b02a0e4682cebc691fff65c
+  - enabled: 1
+    path: Assets/Scenes/Map_XR.unity
+    guid: 05f980a975959af4881e1757309d62ad
+  - enabled: 1
+    path: Assets/Levels/Prologue/XR/L_Prologue_XR.unity
+    guid: 046fd7bb901c2dd4e90d8bab3a949dbb
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 9855f5700a00d8d4f9a2c3da505a3425, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 664b82c3889b0bb48ad84afac6b4b9b0, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: e9854defdddad6a40b3e135a6ef5b923, type: 2}

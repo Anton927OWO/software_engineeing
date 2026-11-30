@@ -76,7 +76,7 @@ namespace TrackingNIU.XR.Editor
 
         static void ConfigureXRManagement()
         {
-            EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget perTarget);
+            EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.settingsKey, out XRGeneralSettingsPerBuildTarget perTarget);
             if (perTarget == null)
             {
                 const string folder = "Assets/XR";
@@ -84,7 +84,7 @@ namespace TrackingNIU.XR.Editor
                     AssetDatabase.CreateFolder("Assets", "XR");
                 perTarget = ScriptableObject.CreateInstance<XRGeneralSettingsPerBuildTarget>();
                 AssetDatabase.CreateAsset(perTarget, folder + "/XRGeneralSettingsPerBuildTarget.asset");
-                EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, perTarget, true);
+                EditorBuildSettings.AddConfigObject(XRGeneralSettings.settingsKey, perTarget, true);
             }
 
             if (!perTarget.HasSettingsForBuildTarget(BuildTargetGroup.Android))
@@ -167,7 +167,7 @@ namespace TrackingNIU.XR.Editor
                 return;
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             {
-                Debug.LogError("[MR 設定] 這台電腦的 Unity 沒有安裝 Android Build Support。請在 Unity Hub → Installs → 6000.3.19f1 → Add modules 安裝（含 OpenJDK 與 Android SDK & NDK）。");
+                Debug.LogError("[MR 設定] 這台電腦的 Unity 沒有安裝 Android Build Support。請在 Unity Hub → Installs → 6000.6.5f1 → Add modules 安裝（含 OpenJDK 與 Android SDK & NDK）。");
                 return;
             }
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);

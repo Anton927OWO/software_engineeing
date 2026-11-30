@@ -339,7 +339,7 @@ namespace TrackingNIU.XR.Editor
             }
 
             var scene = EditorSceneManager.OpenScene(BootScenePath, OpenSceneMode.Single);
-            var manager = Object.FindFirstObjectByType<GameManager>();
+            var manager = Object.FindAnyObjectByType<GameManager>();
             if (manager == null)
             {
                 Debug.LogWarning("[MR 建置] Boot 場景裡沒有 GameManager。");
