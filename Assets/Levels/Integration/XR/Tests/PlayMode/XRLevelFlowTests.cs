@@ -77,11 +77,14 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var cards = Field<XRGrabbable[]>(controller, "cards");
             var slots = Field<XRSnapSocket[]>(controller, "slots");
             Click("開始");
+            yield return WaitFor(() => slots[1].Socket.socketActive && cards[0].Interactable.enabled,
+                message: "重試後插槽與卡片應啟用。");
+            yield return new WaitForFixedUpdate();
             yield return null;
             Drop(slots[1], cards[0], -0.06f);
             yield return new WaitForFixedUpdate();
             yield return null;
-            yield return WaitFor(() => Attempt(controller).MistakeCount == 1);
+            yield return WaitFor(() => Attempt(controller).MistakeCount == 1, message: "錯誤插槽應記錄一次失誤。");
             Assert.That(cards[0].IsLocked, Is.False, "卡片中心落在錯誤槽，不能被相鄰的正確槽吸附");
             yield return new WaitForSecondsRealtime(1.1f);
             for (var index = 0; index < cards.Length; index++)
@@ -89,7 +92,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
                 var card = cards[index];
                 Drop(slots[index], card);
                 yield return new WaitForFixedUpdate();
-                yield return WaitFor(() => card.IsLocked);
+                yield return WaitFor(() => card.IsLocked, message: $"正確插槽應鎖住第 {index + 1} 張卡片。");
                 yield return null;
             }
 
@@ -181,8 +184,9 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
 
         private static void Drop(XRSnapSocket socket, XRGrabbable card, float x = 0f)
         {
-            var body = card.GetComponent<Rigidbody>();
-            body.position = socket.transform.TransformPoint(new Vector3(x, 0f, 0f));
+            var position = socket.transform.TransformPoint(new Vector3(x, 0f, 0f));
+            card.transform.position = position;
+            card.GetComponent<Rigidbody>().position = position;
             Physics.SyncTransforms();
         }
 
@@ -192,12 +196,12 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             socket.Socket.interactionManager.SelectEnter(socket.Socket, (IXRSelectInteractable)card.Interactable);
         }
 
-        private static IEnumerator WaitFor(Func<bool> ready, float seconds = 4f)
+        private static IEnumerator WaitFor(Func<bool> ready, float seconds = 4f, string message = "等候 MR 關卡狀態逾時。")
         {
             var deadline = Time.realtimeSinceStartup + seconds;
             while (!ready() && Time.realtimeSinceStartup < deadline)
                 yield return null;
-            Assert.That(ready(), Is.True, "等候 MR 關卡狀態逾時。");
+            Assert.That(ready(), Is.True, message);
         }
 
         private static Button FindButton(string label)

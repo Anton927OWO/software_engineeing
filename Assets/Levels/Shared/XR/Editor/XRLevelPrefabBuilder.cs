@@ -43,8 +43,13 @@ namespace XunJiYiDa.Levels.Shared.XR.Editor
             light.transform.localRotation = Quaternion.Euler(52f, -24f, 0f);
             var fixture = light.GetComponent<Light>();
             fixture.type = LightType.Directional;
-            fixture.intensity = 0.85f;
-            fixture.shadows = LightShadows.None;
+            fixture.color = new Color(1f, .92f, .82f);
+            fixture.intensity = 1.05f;
+            RenderSettings.ambientLight = new Color(.44f, .48f, .53f);
+            fixture.shadows = LightShadows.Soft;
+            fixture.shadowStrength = .58f;
+            fixture.shadowBias = .07f;
+            fixture.shadowNormalBias = .20f;
             return controller;
         }
 

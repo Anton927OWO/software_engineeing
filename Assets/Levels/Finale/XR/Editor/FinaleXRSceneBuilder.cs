@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using XunJiYiDa.Levels.Shared.XR.Editor;
 using static TrackingNIU.XR.Editor.XRSceneBuildUtility;
+using static XunJiYiDa.Levels.Shared.XR.Editor.XRTabletopArt;
 
 namespace XunJiYiDa.Levels.Finale.XR.Editor
 {
@@ -21,19 +22,20 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
 
             var root = CreateLevelRoot(new Vector2(1f, 0.6f));
             var controller = XRLevelPrefabBuilder.AddController<FinaleXRController>(root, LevelId.Finale);
-            var green = Material("TableRunner", "#2B473D");
-            var back = Material("CardBack", "#36576D");
-            var front = Material("CardFront", "#294554");
-            var gold = Material("MatchGold", "#D1A754");
-            var clay = Material("Clay", "#BF7C59");
-            var wood = Material("Wood", "#A7805E");
-            var agate = Material("Agate", "#B45E47");
-            CreateBox("牌桌", root.transform, new Vector3(0f, 0.005f, -0.055f),
-                new Vector3(0.77f, 0.01f, 0.395f), green, false);
+            var display = new FinaleXRDisplayArt(Folder);
+            var back = Finish(Folder, "CardBack", "#A8B6BD", smoothness: .21f, texture: Bookcloth);
+            var front = Finish(Folder, "CardFront", "#293B3E", smoothness: .22f);
+            Table(root.transform, display.WoodFinish, display.Brass);
+            var trayCenter = new Vector3(0f, .006f, -.055f);
+            Rounded("胡桃木翻牌托盤", root.transform, trayCenter, new Vector3(.79f, .010f, .408f), display.WoodFinish);
+            Rounded("托盤布襯", root.transform, trayCenter + Vector3.up * .0059f,
+                new Vector3(.766f, .002f, .383f), display.Linings);
+            Frame("托盤鑲線", root.transform, trayCenter + Vector3.up * .0063f,
+                new Vector3(.771f, .0017f, .389f), display.Brass);
 
             var cards = new FinaleXRCard[FinaleMemoryBoard.CardCount];
             for (var index = 0; index < cards.Length; index++)
-                cards[index] = BuildCard(root.transform, index, back, front, gold);
+                cards[index] = BuildCard(root.transform, index, back, front, display.Brass);
 
             var pictures = new Sprite[FinaleMemoryBoard.PairCount];
             var exhibits = new GameObject[FinaleMemoryBoard.PairCount];
@@ -41,7 +43,7 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
             {
                 pictures[index] = AssetDatabase.LoadAllAssetsAtPath($"{SourcePictures}/CardFace_{index + 1:00}.png")
                     .OfType<Sprite>().First();
-                exhibits[index] = BuildExhibit(root.transform, index, green, gold, clay, wood, agate);
+                exhibits[index] = display.Exhibit(root.transform, index);
             }
 
             SetRef(controller, "artifactFacts", AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Levels/Finale/Data/ArtifactFacts.json"));
@@ -68,16 +70,23 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
             var view = card.gameObject.AddComponent<FinaleXRCard>();
             var pivot = XRLevelPrefabBuilder.Group("翻牌軸", card, Vector3.zero);
             var cover = XRLevelPrefabBuilder.Group("牌背", pivot, Vector3.zero);
-            CreateBox("牌背底板", cover, Vector3.zero, size, back, false);
-            XRLevelPrefabBuilder.Label(cover, new Vector3(0f, 0.0075f, 0f), new Vector2(0.1f, 0.07f), "尋跡", 24f);
+            Rounded("布面牌背", cover, Vector3.zero, size, back);
+            Frame("牌背燙金外框", cover, new Vector3(0f, .0067f, 0f),
+                new Vector3(.096f, .001f, .106f), gold);
+            var seal = Frame("收藏印飾", cover, new Vector3(0f, .007f, 0f),
+                new Vector3(.039f, .0006f, .039f), gold);
+            seal.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            XRLevelPrefabBuilder.Label(cover, new Vector3(0f, 0.0075f, 0f), new Vector2(.075f, .047f), "尋跡", 19f);
 
             var face = XRLevelPrefabBuilder.Group("牌面", pivot, Vector3.zero);
-            CreateBox("牌面底板", face, Vector3.zero, size, front, false);
+            Rounded("牌面底板", face, Vector3.zero, size, front);
+            Frame("牌面襯框", face, new Vector3(0f, .0065f, 0f),
+                new Vector3(.105f, .0008f, .116f), gold);
             var art = XRLevelPrefabBuilder.Picture(face, new Vector3(0f, 0.0068f, 0f), null, Vector2.one);
             var clue = XRLevelPrefabBuilder.Label(face, new Vector3(0f, 0.0071f, 0f),
                 new Vector2(0.095f, 0.103f), "");
-            var marker = CreateBox("配對標記", card, new Vector3(0f, -0.002f, 0.0615f),
-                new Vector3(0.1f, 0.009f, 0.006f), gold, false);
+            var marker = Rounded("配對標記", card, new Vector3(0f, -.002f, .0615f),
+                new Vector3(.10f, .009f, .006f), gold);
             face.gameObject.SetActive(false);
             marker.SetActive(false);
             SetRef(view, "target", target);
@@ -90,55 +99,5 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
             return view;
         }
 
-        private static GameObject BuildExhibit(Transform parent, int index, Material pedestal,
-            Material gold, Material clay, Material wood, Material agate)
-        {
-            var group = XRLevelPrefabBuilder.Group($"文物_{index + 1:00}", parent,
-                new Vector3((index - 2.5f) * 0.124f, 0.012f, 0.157f));
-            CreateBox("展臺", group, Vector3.zero, new Vector3(0.111f, 0.022f, 0.094f), pedestal, false);
-            XRLevelPrefabBuilder.Label(group, new Vector3(0f, 0.013f, -0.031f),
-                new Vector2(0.107f, 0.025f), FinaleXRController.ArtifactName(index));
-
-            GameObject Shape(string name, PrimitiveType type, Vector3 position, Vector3 size, Material material)
-                => CreatePrimitive(type, name, group, position, size, material, false);
-
-            var middle = new Vector3(0f, 0.053f, 0.008f);
-            switch (index)
-            {
-                case 0:
-                    Shape("魚身", PrimitiveType.Sphere, middle, new Vector3(0.075f, 0.047f, 0.024f), gold);
-                    Shape("魚尾", PrimitiveType.Cube, middle + Vector3.right * 0.040f,
-                        new Vector3(0.028f, 0.025f, 0.012f), gold).transform.localRotation = Quaternion.Euler(0, 0, 45);
-                    break;
-                case 1:
-                    Shape("金箔", PrimitiveType.Sphere, middle, new Vector3(0.053f, 0.075f, 0.008f), gold);
-                    break;
-                case 2:
-                    Shape("陶罐身", PrimitiveType.Sphere, middle, new Vector3(0.067f, 0.072f, 0.067f), clay);
-                    Shape("罐口", PrimitiveType.Cylinder, middle + Vector3.up * 0.033f,
-                        new Vector3(0.042f, 0.009f, 0.042f), clay);
-                    break;
-                case 3:
-                    Shape("鏟面", PrimitiveType.Cube, middle + Vector3.down * 0.015f,
-                        new Vector3(0.046f, 0.042f, 0.012f), wood);
-                    Shape("鏟柄", PrimitiveType.Cylinder, middle + Vector3.up * 0.019f,
-                        new Vector3(0.012f, 0.039f, 0.012f), wood);
-                    break;
-                case 4:
-                    Shape("圓雕板", PrimitiveType.Cylinder, middle, new Vector3(0.072f, 0.006f, 0.072f), wood)
-                        .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    break;
-                case 5:
-                    for (var i = 0; i < 3; i++)
-                        Shape("瑪瑙珠", PrimitiveType.Sphere, middle + new Vector3((i - 1) * 0.023f, -0.013f, 0f),
-                            new Vector3(0.023f, 0.026f, 0.026f), agate);
-                    break;
-            }
-            group.gameObject.SetActive(false);
-            return group.gameObject;
-        }
-
-        private static Material Material(string name, string color)
-            => GetOrCreateMaterial(Folder + "/Materials/" + name + ".mat", Hex(color));
     }
 }
