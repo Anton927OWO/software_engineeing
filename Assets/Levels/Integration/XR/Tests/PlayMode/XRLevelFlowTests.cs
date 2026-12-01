@@ -1,0 +1,222 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using TrackingNIU;
+using TrackingNIU.XR;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using XunJiYiDa.Levels.Finale;
+using XunJiYiDa.Levels.Finale.XR;
+using XunJiYiDa.Levels.Shared.XR;
+using XunJiYiDa.Levels.Timeline.XR;
+using XunJiYiDa.Levels.Train;
+using XunJiYiDa.Levels.Train.XR;
+using Object = UnityEngine.Object;
+using TeamSession = TrackingNIU.LevelSession;
+using TeamResult = TrackingNIU.LevelResult;
+using LocalSession = XunJiYiDa.Levels.Shared.LevelSession;
+
+namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
+{
+    public sealed class XRLevelFlowTests
+    {
+        private TeamResult exited;
+        private GameObject hand;
+
+        [UnityTearDown]
+        public IEnumerator CleanUp()
+        {
+            if (TeamSession.IsActive)
+            {
+                if (!TeamSession.HasReported)
+                    TeamSession.Report(new TeamResult());
+                TeamSession.Exit();
+            }
+            if (hand != null)
+                Object.Destroy(hand);
+            if (MRCore.Instance != null)
+                Object.Destroy(MRCore.Instance.gameObject);
+            var empty = SceneManager.CreateScene("XRTestCleanup");
+            var active = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(empty);
+            yield return SceneManager.UnloadSceneAsync(active);
+        }
+
+        [UnityTest]
+        public IEnumerator TimelinePauseRetryAndReportAfterCorrectAndWrongSockets()
+        {
+            yield return Open(LevelId.Timeline, 30f);
+            var controller = XRLevelRoot.Current.GetComponent<TimelineXRController>();
+            var attempt = Attempt(controller);
+            var beforeIntro = attempt.RemainingTime;
+            yield return new WaitForSecondsRealtime(0.15f);
+            Assert.That(attempt.RemainingTime, Is.EqualTo(beforeIntro), "介紹不消耗倒數");
+
+            Click("開始");
+            yield return null;
+            Click("暫停");
+            var paused = attempt.RemainingTime;
+            yield return new WaitForSecondsRealtime(0.15f);
+            Assert.That(attempt.RemainingTime, Is.EqualTo(paused), "暫停停止倒數");
+            Click("繼續遊戲");
+            yield return null;
+            Click("暫停");
+            Click("重試");
+            yield return WaitFor(() => XRLevelRoot.Current != null &&
+                XRLevelRoot.Current.GetComponent<TimelineXRController>() != controller && FindButton("開始") != null, 8f);
+
+            controller = XRLevelRoot.Current.GetComponent<TimelineXRController>();
+            var cards = Field<XRGrabbable[]>(controller, "cards");
+            var slots = Field<XRSnapSocket[]>(controller, "slots");
+            Click("開始");
+            yield return null;
+            Drop(slots[1], cards[0], -0.06f);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return WaitFor(() => Attempt(controller).MistakeCount == 1);
+            Assert.That(cards[0].IsLocked, Is.False, "卡片中心落在錯誤槽，不能被相鄰的正確槽吸附");
+            yield return new WaitForSecondsRealtime(1.1f);
+            for (var index = 0; index < cards.Length; index++)
+            {
+                var card = cards[index];
+                Drop(slots[index], card);
+                yield return new WaitForFixedUpdate();
+                yield return WaitFor(() => card.IsLocked);
+                yield return null;
+            }
+
+            yield return WaitFor(() => TeamSession.HasReported);
+            Assert.That(TeamSession.Result.Cleared, Is.True);
+            Assert.That(TeamSession.Result.Mistakes, Is.EqualTo(1));
+            Assert.That(exited, Is.Null, "結算後要等玩家選繼續");
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FinaleShowsExhibitAndReportsCompletedPairOnTimeout()
+        {
+            yield return Open(LevelId.Finale, 4f);
+            var controller = XRLevelRoot.Current.GetComponent<FinaleXRController>();
+            var board = Field<FinaleMemoryBoard>(controller, "board");
+            var cards = Field<FinaleXRCard[]>(controller, "cards");
+            var exhibits = Field<GameObject[]>(controller, "exhibits");
+            hand = new GameObject("Test poke");
+            hand.transform.position = Vector3.one * 100f;
+            var interactor = hand.AddComponent<XRPokeInteractor>();
+            interactor.requirePokeFilter = true;
+
+            Click("開始");
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            foreach (var index in Enumerable.Range(0, cards.Length).Where(index => board.ArtifactAt(index) == 0))
+            {
+                var surface = cards[index].transform.position;
+                for (var step = 0; step <= 30; step++)
+                {
+                    hand.transform.position = Vector3.Lerp(surface + Vector3.up * 0.12f, surface, step / 30f);
+                    yield return new WaitForFixedUpdate();
+                    yield return null;
+                }
+                Assert.That(board.IsFaceUp(index), Is.True, "手把往下接觸桌上卡牌應翻牌");
+            }
+
+            Assert.That(exhibits[0].activeSelf, Is.True);
+            yield return WaitFor(() => TeamSession.HasReported, 5f);
+            Assert.That(TeamSession.Result.Cleared, Is.False);
+            Assert.That(TeamSession.Result.MatchedPairs, Is.EqualTo(1));
+            Assert.That(TeamSession.Score.MatchBonus, Is.EqualTo(100));
+            Click("繼續");
+            Assert.That(exited.MatchedPairs, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator TrainWrongAnswerBouncesAndFiveCorrectAnswersReachResults()
+        {
+            yield return Open(LevelId.Train, 25f);
+            var controller = XRLevelRoot.Current.GetComponent<TrainXRController>();
+            var choices = Field<XRGrabbable[]>(controller, "choices");
+            var socket = Field<XRSnapSocket>(controller, "coupling");
+            var order = Field<int[]>(controller, "order");
+            var round = Field<TrainRound>(controller, "round");
+
+            Click("開始");
+            yield return null;
+            Select(socket, choices[Array.FindIndex(order, index => index != round.Current.correctIndex)]);
+            Assert.That(Attempt(controller).MistakeCount, Is.EqualTo(1));
+            yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);
+            for (var index = 1; index <= TrainRound.TargetCarriages; index++)
+            {
+                Select(socket, choices[Array.IndexOf(order, round.Current.correctIndex)]);
+                Assert.That(round.Carriages, Is.EqualTo(index));
+                if (index < TrainRound.TargetCarriages)
+                    yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);
+            }
+
+            yield return WaitFor(() => TeamSession.HasReported, 6f);
+            Assert.That(TeamSession.Result.Cleared, Is.True);
+            Assert.That(TeamSession.Result.Mistakes, Is.EqualTo(1));
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
+        private IEnumerator Open(LevelId level, float time)
+        {
+            exited = null;
+            TeamSession.Begin(new LevelContext(LevelCatalog.Get(level), isTestRun: true, timeLimitOverride: time),
+                (result, _) => exited = result);
+            var path = $"Assets/Levels/{level}/XR/L_{level}_XR.unity";
+            EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return WaitFor(() => FindButton("開始") != null, 8f);
+        }
+
+        private static void Drop(XRSnapSocket socket, XRGrabbable card, float x = 0f)
+        {
+            var body = card.GetComponent<Rigidbody>();
+            body.position = socket.transform.TransformPoint(new Vector3(x, 0f, 0f));
+            Physics.SyncTransforms();
+        }
+
+        private static void Select(XRSnapSocket socket, XRGrabbable card)
+        {
+            card.transform.position = socket.transform.position;
+            socket.Socket.interactionManager.SelectEnter(socket.Socket, (IXRSelectInteractable)card.Interactable);
+        }
+
+        private static IEnumerator WaitFor(Func<bool> ready, float seconds = 4f)
+        {
+            var deadline = Time.realtimeSinceStartup + seconds;
+            while (!ready() && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(ready(), Is.True, "等候 MR 關卡狀態逾時。");
+        }
+
+        private static Button FindButton(string label)
+            => XRLevelRoot.Current == null ? null : XRLevelRoot.Current.GetComponentsInChildren<Button>()
+                .LastOrDefault(button => button.name == "Button_" + label);
+
+        private static void Click(string label)
+        {
+            var button = FindButton(label);
+            Assert.That(button, Is.Not.Null, $"缺少「{label}」按鈕");
+            button.onClick.Invoke();
+        }
+
+        private static T Field<T>(object instance, string name)
+            => (T)instance.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(instance);
+
+        private static LocalSession Attempt(XRLevelController controller)
+            => (LocalSession)typeof(XRLevelController).GetProperty("Attempt", BindingFlags.NonPublic | BindingFlags.Instance)
+                .GetValue(controller);
+    }
+}
+#endif
