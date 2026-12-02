@@ -1,0 +1,38 @@
+{
+    "name": "XunJiYiDa.Levels.Dig.XR.PlayMode.Tests",
+    "rootNamespace": "XunJiYiDa.Levels.Dig.XR.PlayMode.Tests",
+    "references": [
+        "XunJiYiDa.Levels.Dig.XR",
+        "TrackingNIU.Common",
+        "TrackingNIU.XR",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "TRACKINGNIU_XRI3",
+        "TRACKINGNIU_ARF6"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.interaction.toolkit",
+            "expression": "3.0.0",
+            "define": "TRACKINGNIU_XRI3"
+        },
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "6.0.0",
+            "define": "TRACKINGNIU_ARF6"
+        }
+    ],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
