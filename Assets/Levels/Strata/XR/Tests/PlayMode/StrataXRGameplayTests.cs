@@ -1,0 +1,173 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using TMPro;
+using TrackingNIU;
+using TrackingNIU.XR;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
+{
+#if UNITY_EDITOR
+    public sealed class StrataXRGameplayTests
+    {
+        const string ScenePath="Assets/Levels/Strata/XR/L_Strata_XR.unity";
+        StrataXRController c;
+        StrataXRGrayboxUI ui;
+        [UnitySetUp] public IEnumerator Load()
+        {
+            CloseSession(); Time.timeScale=1;
+            if(MRCore.Instance!=null)Object.Destroy(MRCore.Instance.gameObject);
+            yield return null;
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath,new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null; yield return null; Bind();
+        }
+        void Bind()
+        {
+            var roots=SceneManager.GetActiveScene().GetRootGameObjects();
+            c=roots.SelectMany(r=>r.GetComponentsInChildren<StrataXRController>(true)).Single();
+            ui=roots.SelectMany(r=>r.GetComponentsInChildren<StrataXRGrayboxUI>(true)).Single();
+        }
+        [UnityTearDown] public IEnumerator Cleanup()
+        {
+            if(c!=null&&c.CanContinue)c.Continue(); CloseSession(); if(c!=null)c.enabled=false; Time.timeScale=1;
+            if(MRCore.Instance!=null)Object.Destroy(MRCore.Instance.gameObject); yield return null;
+        }
+        static void CloseSession()
+        { if(!LevelSession.IsActive)return; if(!LevelSession.HasReported)LevelSession.Report(new LevelResult{Cleared=false}); LevelSession.Exit(); }
+        void Click(string label) => ui.Panel.GetComponentsInChildren<Button>().Single(b=>b.GetComponentInChildren<TMP_Text>().text==label).onClick.Invoke();
+        string Text()=>string.Join("\n",ui.Panel.GetComponentsInChildren<TMP_Text>().Select(t=>t.text));
+        AudioSource Music()=>c.GetComponentsInChildren<AudioSource>().Single(s=>s.name=="Music");
+        IEnumerator Snap(XRSnapSocket socket, XRGrabbable item)
+        {
+            item.transform.SetPositionAndRotation(socket.Socket.attachTransform.position,socket.Socket.attachTransform.rotation);
+            socket.Socket.interactionManager.SelectEnter((IXRSelectInteractor)socket.Socket,(IXRSelectInteractable)item.Interactable);
+            yield return new WaitForSecondsRealtime(.45f);
+        }
+        IEnumerator Layers()
+        {
+            for(int i=0;i<3;i++) { yield return Snap(c.Layers[i],c.Artifacts[i]); Assert.IsTrue(c.Artifacts[i].IsLocked); }
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Observation));
+        }
+        IEnumerator Complete()
+        {
+            yield return Layers(); c.AnswerObservation(true); yield return null;
+            for(int i=0;i<3;i++)
+            {
+                int answer=c.Rule.Question; yield return Snap(c.PatternSocket,c.Patterns[answer]);
+                Assert.That(c.Rule.PatternCount,Is.EqualTo(i+1));
+                if(i<2) { c.AdvanceForTests(1); yield return null; }
+            }
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Succeeded));
+        }
+        void Fits()
+        { Canvas.ForceUpdateCanvases(); foreach(var t in ui.Panel.GetComponentsInChildren<TMP_Text>()) { t.ForceMeshUpdate(); Assert.IsFalse(t.isTextOverflowing,t.text); } }
+        [UnityTest] public IEnumerator IntroductionPauseAndResumeGateClockInputAndMusic()
+        {
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Ready)); Assert.IsTrue(LevelSession.Current.IsTestRun); Assert.IsTrue(MRCore.Instance.IsSimulated);
+            Assert.IsTrue(c.Artifacts.All(a=>!a.Interactable.enabled)); Assert.IsFalse(Music().isPlaying); Fits();
+            Click("開始解碼"); yield return null; Assert.IsTrue(Music().isPlaying);
+            Click("暫停"); yield return null; double time=c.Rule.RemainingTime; float scaled=Time.time;
+            yield return new WaitForSecondsRealtime(.15f);
+            Assert.That(c.Rule.RemainingTime,Is.EqualTo(time)); Assert.That(Time.time,Is.EqualTo(scaled)); Assert.That(Time.timeScale,Is.Zero);
+            Assert.IsFalse(Music().isPlaying); Assert.IsTrue(c.Layers.All(s=>!s.Socket.enabled)); Fits();
+            Click("繼續解碼"); yield return null; Assert.That(Time.timeScale,Is.EqualTo(1)); Assert.IsTrue(Music().isPlaying); Assert.IsTrue(c.Artifacts.All(a=>a.Interactable.enabled));
+        }
+        [UnityTest] public IEnumerator SuccessUsesRealCommonSocketsKnowledgeAndSharedScoreThenContinuesOnce()
+        {
+            Click("開始解碼"); yield return null; yield return Complete();
+            Assert.IsTrue(LevelSession.HasReported); Assert.That(c.Result.Score.Total,Is.EqualTo(LevelSession.Score.Total));
+            Assert.That(c.Result.Score.ClearBonus,Is.EqualTo(1000)); Assert.That(c.Result.Reward,Is.EqualTo(ArtifactId.PotteryJar)); Fits();
+            for(int card=0;card<3;card++)
+            {
+                ui.ShowKnowledge(card); yield return null; var pages=StrataXRText.Pages(c.Content.Card(card).Body);
+                for(int page=0;page<pages.Length;page++) { Assert.That(Text(),Does.Contain(pages[page])); Fits(); if(page+1<pages.Length){ Click("下一頁"); yield return null; } }
+                Click("資料來源"); yield return null; Assert.That(Text(),Does.Contain(StrataXRText.Pages(c.Content.Card(card).Source)[0])); Fits();
+                ui.ShowKnowledge(card); yield return null;
+            }
+            ui.ShowScore(); yield return null; Assert.That(Text(),Does.Contain("通關基礎").And.Contain("本關得分")); Fits();
+            ui.ShowPatternSource(); yield return null; Fits();
+            Assert.IsTrue(c.Continue()); Assert.IsFalse(c.Continue()); Assert.IsFalse(LevelSession.IsActive); yield return null;
+        }
+        [UnityTest] public IEnumerator WrongLayerSterileLayerAndPatternEjectCountOnlyOneEach()
+        {
+            c.BeginPlay(); yield return null;
+            var item=c.Artifacts[0]; var home=item.transform.position;
+            yield return Snap(c.Layers[3],item); Assert.That(c.Rule.Mistakes,Is.EqualTo(1)); Assert.IsFalse(item.IsLocked);
+            yield return new WaitForSecondsRealtime(.4f); Assert.That(Vector3.Distance(home,item.transform.position),Is.LessThan(.005f));
+            yield return Layers(); c.AnswerObservation(false); Assert.That(c.Rule.Mistakes,Is.EqualTo(2)); Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Observation)); Fits();
+            c.AnswerObservation(true); yield return null; var wrong=c.Patterns[(c.Rule.Question+1)%3];
+            yield return Snap(c.PatternSocket,wrong); Assert.That(c.Rule.Mistakes,Is.EqualTo(3)); Assert.That(c.Rule.PatternCount,Is.Zero); Assert.IsFalse(wrong.IsLocked);
+        }
+        [UnityTest] public IEnumerator TimeoutAndRetryReloadAllStateAndTheSameSession()
+        {
+            var context=LevelSession.Current; c.BeginPlay(); c.AdvanceForTests(60); yield return null;
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.TimedOut)); Assert.That(c.Result.Score.Total,Is.Zero); Assert.IsFalse(Music().isPlaying);
+            Click("再試一次"); yield return null; yield return null; yield return null; Bind();
+            Assert.That(LevelSession.Current,Is.SameAs(context)); Assert.IsFalse(LevelSession.HasReported);
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Ready)); Assert.That(c.Rule.RemainingTime,Is.EqualTo(60));
+            Assert.That(c.Rule.Mistakes+c.Rule.LayerCount+c.Rule.PatternCount,Is.Zero); Assert.IsTrue(c.Artifacts.All(a=>!a.IsLocked)); Fits();
+        }
+        [UnityTest] public IEnumerator PausedLeaveReportsFailureAndRestoresGlobalTime()
+        {
+            c.BeginPlay(); c.SetPaused(true); yield return null; Assert.IsTrue(c.AbandonAndContinue());
+            Assert.That(c.Result.Phase,Is.EqualTo(StrataPhase.Abandoned)); Assert.That(c.Result.Score.Total,Is.Zero);
+            Assert.IsFalse(LevelSession.IsActive); Assert.That(Time.timeScale,Is.EqualTo(1)); Assert.IsFalse(c.AbandonAndContinue()); yield return null;
+        }
+        [UnityTest] public IEnumerator PauseDuringRevealKeepsLockAndNextQuestionCanReuseEveryPiece()
+        {
+            c.BeginPlay(); yield return null; yield return Layers(); c.AnswerObservation(true); yield return null;
+            int answer=c.Rule.Question; yield return Snap(c.PatternSocket,c.Patterns[answer]); c.SetPaused(true); yield return null;
+            double time=c.Rule.RemainingTime; c.AdvanceForTests(5); Assert.That(c.Rule.RemainingTime,Is.EqualTo(time));
+            Assert.IsTrue(c.Patterns[answer].IsLocked); c.SetPaused(false); c.AdvanceForTests(1); yield return null;
+            Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Patterns)); Assert.IsTrue(c.Patterns.All(p=>!p.IsLocked&&p.Interactable.enabled));
+        }
+        [UnityTest] public IEnumerator FormalPanelCanReplaceGrayboxWithoutChangingGameplay()
+        {
+            ui.gameObject.SetActive(false); Assert.IsTrue(c.BeginPlay()); yield return null; yield return Complete();
+            Assert.IsTrue(c.CanContinue); Assert.IsTrue(c.Continue()); yield return null;
+        }
+        [UnityTest] public IEnumerator FormalSessionPreservesOverridesAndCallbackAcrossRetry()
+        {
+            CloseSession(); int exits=0; LevelResult received=null;
+            var context=new LevelContext(LevelCatalog.Get(LevelId.Strata),isTestRun:false,timeLimitOverride:42);
+            LevelSession.Begin(context,(result,score)=>{ exits++; received=result; });
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath,new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null; yield return null; Bind();
+            Assert.That(LevelSession.Current,Is.SameAs(context)); Assert.That(c.Rule.RemainingTime,Is.EqualTo(42));
+            c.BeginPlay(); c.AdvanceForTests(42); Assert.IsTrue(c.Retry());
+            yield return null; yield return null; yield return null; Bind();
+            Assert.That(LevelSession.Current,Is.SameAs(context)); Assert.That(c.Rule.RemainingTime,Is.EqualTo(42));
+            c.BeginPlay(); yield return null; yield return Complete();
+            Assert.IsFalse(c.Result.IsTestRun); Assert.That(exits,Is.Zero);
+            Assert.IsTrue(c.Continue()); Assert.IsFalse(c.Continue()); Assert.That(exits,Is.EqualTo(1));
+            Assert.IsTrue(received.Cleared); Assert.That(received.Mistakes,Is.Zero); yield return null;
+        }
+        [UnityTest] public IEnumerator PhysicsTriggerAutomaticallySnapsArtifactsAndFlatPatterns()
+        {
+            c.BeginPlay(); yield return null;
+            var item=c.Artifacts[0];
+            item.GetComponent<Rigidbody>().position=c.Layers[0].Socket.attachTransform.position;
+            Physics.SyncTransforms(); yield return new WaitForSecondsRealtime(.7f);
+            Assert.IsTrue(item.IsLocked); Assert.IsTrue(c.Rule.IsPlaced(0));
+            for(int i=1;i<3;i++)yield return Snap(c.Layers[i],c.Artifacts[i]);
+            c.AnswerObservation(true); yield return null;
+            int answer=c.Rule.Question; var pattern=c.Patterns[answer];
+            pattern.GetComponent<Rigidbody>().position=c.PatternSocket.Socket.attachTransform.position;
+            Physics.SyncTransforms(); yield return new WaitForSecondsRealtime(.7f);
+            Assert.That(c.Rule.PatternCount,Is.EqualTo(1)); Assert.IsTrue(pattern.IsLocked);
+        }
+        [UnityTest] public IEnumerator StaleControllerCannotReportIntoNewSession()
+        {
+            var old=c; LevelSession.Report(new LevelResult{Cleared=false}); LevelSession.Exit();
+            LevelSession.Begin(new LevelContext(LevelCatalog.Get(LevelId.Strata)),null);
+            Assert.IsFalse(old.BeginPlay()); Assert.IsFalse(old.SetPaused(true)); Assert.IsFalse(LevelSession.HasReported); yield return null;
+        }
+    }
+#endif
+}
