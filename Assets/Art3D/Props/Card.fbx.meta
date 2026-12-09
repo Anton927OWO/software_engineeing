@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: de88ee1ee3f15a358c03bddd780d1cfc
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ivory
+    second: {fileID: 2100000, guid: ac2488e94b2c55c797f1255ee2207fda, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Archive Teal
+    second: {fileID: 2100000, guid: fa706289aa035251a5c5d6959e14617d, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    addColliders: 0
+    bakeAxisConversion: 0
+    isReadable: 0
+  importAnimation: 0
+  importCameras: 0
+  importLights: 0
+  animationType: 0

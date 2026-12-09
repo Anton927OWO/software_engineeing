@@ -1,0 +1,25 @@
+檔案,名稱,來源,使用授權,備註
+Artifacts/AgateBead.fbx,瑪瑙珠,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/GoldFoil.fbx,金箔片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/GoldenCarp.fbx,金鯉魚,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/PotteryJar.fbx,幾何印紋陶罐,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/WoodenDisc.fbx,木質圓形雕板,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/WoodenSpade.fbx,木鏟,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/Book.fbx,書,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/BookBox.fbx,書箱,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/Brush.fbx,刷子,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/Card.fbx,卡片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/Resources/Art3D/Deer.fbx,鹿,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Props/Resources/Art3D/Fence.fbx,柵欄,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Materials/MuseumGold.mat,Museum Gold,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/AgedGold.mat,Aged Gold,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/Walnut.mat,Walnut,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/WarmCedar.mat,Warm Cedar,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/Terracotta.mat,Terracotta,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/DarkIncision.mat,Dark Incision,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/Agate.mat,Agate,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/AgateBand.mat,Agate Band,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/Ivory.mat,Ivory,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/ArchiveTeal.mat,Archive Teal,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/DeerCoat.mat,Deer Coat,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Materials/FawnMarkings.mat,Fawn Markings,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質

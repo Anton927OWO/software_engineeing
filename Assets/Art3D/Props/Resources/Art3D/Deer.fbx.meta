@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 89e4188fea215f1aa2f6b126db045eff
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Deer Coat
+    second: {fileID: 2100000, guid: 7ab79ec284bd55529e19767c09c13ce0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fawn Markings
+    second: {fileID: 2100000, guid: de070159379259359dc5449eddc41580, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    addColliders: 0
+    bakeAxisConversion: 0
+    isReadable: 0
+  importAnimation: 0
+  importCameras: 0
+  importLights: 0
+  animationType: 0

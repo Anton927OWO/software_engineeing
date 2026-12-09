@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: f9d8cecb12e0520884a36233df59e7ac
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Terracotta
+    second: {fileID: 2100000, guid: 2553bbc904f55bf4844a295fafe2500b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dark Incision
+    second: {fileID: 2100000, guid: 97a67e098ae857f8a710d1e0fa6441c0, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    addColliders: 0
+    bakeAxisConversion: 0
+    isReadable: 0
+  importAnimation: 0
+  importCameras: 0
+  importLights: 0
+  animationType: 0

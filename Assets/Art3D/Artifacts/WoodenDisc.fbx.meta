@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 64b075cc3f865a759bffaabf1461b9fe
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Walnut
+    second: {fileID: 2100000, guid: 375149a27b0f59eda46ccc9271439d12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Warm Cedar
+    second: {fileID: 2100000, guid: 5f798ef981285a11ab1e80176784d298, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    addColliders: 0
+    bakeAxisConversion: 0
+    isReadable: 0
+  importAnimation: 0
+  importCameras: 0
+  importLights: 0
+  animationType: 0
