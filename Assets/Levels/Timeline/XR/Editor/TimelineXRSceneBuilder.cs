@@ -37,10 +37,6 @@ namespace XunJiYiDa.Levels.Timeline.XR.Editor
                 new Vector3(.923f, .002f, .241f), brass);
 
             var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(ArchiveAtlas);
-            if (atlas != null)
-                XRLevelPrefabBuilder.Label(root.transform, new Vector3(0f, .0242f, -.021f),
-                    new Vector2(.36f, .022f), "校史意象 · AI 示意圖", 14f);
-
             var stages = TimelineHistory.Stages;
             var cards = new XRGrabbable[stages.Count];
             var slots = new XRSnapSocket[stages.Count];

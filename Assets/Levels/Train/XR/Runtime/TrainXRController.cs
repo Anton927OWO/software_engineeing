@@ -10,6 +10,10 @@ namespace XunJiYiDa.Levels.Train.XR
 {
     public sealed class TrainXRController : XRLevelController
     {
+        private const float ArrivalSeconds = 1.2f;
+        private const float ArrivalRevealSeconds = 0.22f;
+        private const float ArrivalDistance = 0.69f;
+
         [SerializeField] private TrainQuestionBank questionBank;
         [SerializeField] private XRGrabbable[] choices;
         [SerializeField] private TMP_Text[] labels;
@@ -22,6 +26,9 @@ namespace XunJiYiDa.Levels.Train.XR
         private string feedback;
         private string knowledge;
         private Vector3 trainHome;
+        private Vector3 trainScale;
+        private Vector3 arrivalScalePivot;
+        private float arrivalElapsed;
         private bool updateControls;
 
         protected override LevelId Id => LevelId.Train;
@@ -32,6 +39,8 @@ namespace XunJiYiDa.Levels.Train.XR
         {
             get
             {
+                if (!HasArrived)
+                    return "列車進站中…";
                 if (round.Phase != TrainPhase.Asking)
                     return feedback;
                 return round.Current == null ? "題庫沒有可用的題目。" :
@@ -45,6 +54,17 @@ namespace XunJiYiDa.Levels.Train.XR
         {
             round = new TrainRound(Attempt, questionBank.questions, Random.Range(0, int.MaxValue));
             trainHome = trainDisplay.localPosition;
+            trainScale = trainDisplay.localScale;
+            var engine = trainDisplay.GetComponentInChildren<Renderer>();
+            if (engine != null)
+            {
+                // 從車輪接觸軌道的高度縮放，讓車頭出現時保持貼著軌道。
+                var bounds = engine.localBounds;
+                var wheelContact = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                var worldContact = engine.transform.TransformPoint(wheelContact);
+                arrivalScalePivot = trainDisplay.parent.InverseTransformPoint(worldContact) - trainHome;
+            }
+            trainDisplay.gameObject.SetActive(false);
             coupling.Validator = item => IsAsking && AnswerIndex(item) == round.Current.correctIndex;
             coupling.Accepted += (_, item) => Submit(item);
             coupling.Rejected += (_, item) => Submit(item);
@@ -61,6 +81,12 @@ namespace XunJiYiDa.Levels.Train.XR
 
         protected override void Advance(float seconds)
         {
+            if (!HasArrived)
+            {
+                AdvanceArrival(seconds);
+                return;
+            }
+
             if (updateControls)
             {
                 updateControls = false;
@@ -87,7 +113,21 @@ namespace XunJiYiDa.Levels.Train.XR
             }
         }
 
-        private bool IsAsking => IsPlaying && round.Phase == TrainPhase.Asking && round.Current != null;
+        private bool HasArrived => arrivalElapsed >= ArrivalSeconds;
+        private bool IsAsking => IsPlaying && HasArrived && round.Phase == TrainPhase.Asking && round.Current != null;
+
+        private void AdvanceArrival(float seconds)
+        {
+            arrivalElapsed = Mathf.Min(arrivalElapsed + seconds, ArrivalSeconds);
+            var travel = Mathf.SmoothStep(ArrivalDistance, 0f, arrivalElapsed / ArrivalSeconds);
+            var scale = Mathf.SmoothStep(0.05f, 1f, arrivalElapsed / ArrivalRevealSeconds);
+            trainDisplay.localPosition = trainHome + Vector3.right * travel + arrivalScalePivot * (1f - scale);
+            trainDisplay.localScale = trainScale * scale;
+            trainDisplay.gameObject.SetActive(true);
+
+            if (HasArrived)
+                SetPlayControls(true);
+        }
 
         private int AnswerIndex(XRGrabbable choice)
         {

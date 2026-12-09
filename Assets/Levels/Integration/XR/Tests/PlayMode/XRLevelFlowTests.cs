@@ -143,7 +143,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
         }
 
         [UnityTest]
-        public IEnumerator TrainWrongAnswerBouncesAndFiveCorrectAnswersReachResults()
+        public IEnumerator TrainArrivesBeforeAnsweringAndFiveCorrectAnswersReachResults()
         {
             yield return Open(LevelId.Train, 25f);
             var controller = XRLevelRoot.Current.GetComponent<TrainXRController>();
@@ -151,9 +151,21 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var socket = Field<XRSnapSocket>(controller, "coupling");
             var order = Field<int[]>(controller, "order");
             var round = Field<TrainRound>(controller, "round");
+            var train = Field<Transform>(controller, "trainDisplay");
+            var stop = train.localPosition;
 
+            Assert.That(train.gameObject.activeSelf, Is.False, "介紹時先顯示空軌道");
             Click("開始");
-            yield return null;
+            yield return WaitFor(() => train.gameObject.activeSelf);
+            Assert.That(train.localPosition.x, Is.GreaterThan(stop.x), "車頭應從停靠位置右側進站");
+            Assert.That(socket.Socket.socketActive, Is.False, "列車停靠前不能掛接車廂");
+            Click("暫停");
+            var pausedPosition = train.localPosition;
+            yield return new WaitForSecondsRealtime(0.15f);
+            Assert.That(train.localPosition, Is.EqualTo(pausedPosition), "暫停時車頭應停在原地");
+            Click("繼續遊戲");
+            yield return WaitFor(() => socket.Socket.socketActive && choices[0].Interactable.enabled);
+            Assert.That(train.localPosition, Is.EqualTo(stop), "停靠後才開放答題");
             Select(socket, choices[Array.FindIndex(order, index => index != round.Current.correctIndex)]);
             Assert.That(Attempt(controller).MistakeCount, Is.EqualTo(1));
             yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);

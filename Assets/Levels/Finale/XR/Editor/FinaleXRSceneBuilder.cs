@@ -76,7 +76,6 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
             var seal = Frame("收藏印飾", cover, new Vector3(0f, .007f, 0f),
                 new Vector3(.039f, .0006f, .039f), gold);
             seal.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-            XRLevelPrefabBuilder.Label(cover, new Vector3(0f, 0.0075f, 0f), new Vector2(.075f, .047f), "尋跡", 19f);
 
             var face = XRLevelPrefabBuilder.Group("牌面", pivot, Vector3.zero);
             Rounded("牌面底板", face, Vector3.zero, size, front);

@@ -32,5 +32,5 @@
 
 - 整體採用小型博物館展櫃風格，使用煙燻胡桃木、深藍織物與霧面黃銅，維持桌面文字對比。
 - `Shared/XR/Art/SmokedWalnut.png`、`MidnightBookcloth.png` 使用 OpenAI ImageGen 為本專案生成。提示分別為俯拍平面掃描的煙燻胡桃木，以及均勻照明的深藍灰細織博物館布料。
-- `Timeline/XR/Art/SchoolHistoryVignettes.png` 使用 OpenAI ImageGen 生成，提示為五個年代的臺灣農林、職業教育與大學校園情境，製成 3 × 2 圖集。場景標示為 AI 示意圖。校史資料沿用既有 `TimelineHistory` 及其來源。
+- `Timeline/XR/Art/SchoolHistoryVignettes.png` 使用 OpenAI ImageGen 生成，提示為五個年代的臺灣農林、職業教育與大學校園情境，製成 3 × 2 圖集。圖集屬於 AI 示意圖。校史資料沿用既有 `TimelineHistory` 及其來源。
 - 終章沿用專案既有的文物圖卡資料，展臺上的立體示意模型與知識列車的縮尺道具由 Unity 網格建置器製作。
