@@ -34,11 +34,13 @@ namespace XunJiYiDa.Levels.Strata.XR
         void Sync()
         {
             var rule = controller.Rule; if (rule == null || rule.Phase == previous) return;
-            if (rule.Phase == StrataPhase.Paused) { music.Pause(); effects.Stop(); }
+            if (rule.Phase == StrataPhase.Ready)
+            { if (levelBgm != null && !music.isPlaying) music.Play(); }
+            else if (rule.Phase == StrataPhase.Paused) { music.Pause(); effects.Stop(); }
             else if (rule.IsRunning)
             {
                 if (previous == StrataPhase.Paused) music.UnPause();
-                else if (previous == StrataPhase.Ready && levelBgm != null) music.Play();
+                else if (previous == StrataPhase.Ready && levelBgm != null && !music.isPlaying) music.Play();
                 if (!enteredPatterns && rule.Phase == StrataPhase.Patterns) { enteredPatterns = true; Play(stageSwitch, .5f); }
             }
             else music.Stop();

@@ -22,7 +22,7 @@ namespace XunJiYiDa.Levels.Strata.XR.Tests
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<XRGrabbable>(true)).Count(),Is.EqualTo(6));
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<XRSnapSocket>(true)).Count(),Is.EqualTo(5));
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<LevelTestLauncher>(true)).Count(),Is.EqualTo(1));
-                Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<StrataModelSlot>(true)).Count(),Is.EqualTo(6));
+                Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<StrataModelSlot>(true)).Count(),Is.EqualTo(12));
                 foreach(var socket in roots.SelectMany(r=>r.GetComponentsInChildren<XRSnapSocket>(true)))
                 { var so=new SerializedObject(socket); Assert.IsFalse(so.FindProperty("lockOnAccept").boolValue); Assert.IsFalse(so.FindProperty("singleUse").boolValue); Assert.IsNotNull(socket.GetComponent<BoxCollider>()); }
             }

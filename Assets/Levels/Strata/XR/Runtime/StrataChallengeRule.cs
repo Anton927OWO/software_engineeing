@@ -75,6 +75,14 @@ namespace XunJiYiDa.Levels.Strata.XR
             if (!correct) { LayerMistakes++; return StrataAnswer.Wrong; }
             Phase = StrataPhase.Patterns; return StrataAnswer.Correct;
         }
+        /// <summary>沿用2D：拖曳結束卻未放到任何有效目標，也算一次失誤。</summary>
+        public StrataAnswer DropOutside()
+        {
+            if (Phase == StrataPhase.Layers) LayerMistakes++;
+            else if (Phase == StrataPhase.Patterns) PatternMistakes++;
+            else return StrataAnswer.Ignored;
+            return StrataAnswer.Wrong;
+        }
         public StrataAnswer Match(int pattern)
         {
             if (Phase != StrataPhase.Patterns || pattern < 0 || pattern > 2) return StrataAnswer.Ignored;

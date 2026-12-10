@@ -1,44 +1,54 @@
 # 地層解碼｜MR 完整框架
 
-場景：`Assets/Levels/Strata/XR/L_Strata_XR.unity`。直接開啟後按 Play，沿用 MRCore、XRLevelRoot、TableAnchor 與 LevelTestLauncher，不需要 Boot。原有 Strata 2D 版不變；此關不引用 Dig 或序章的程式／prefab。
+場景：`Assets/Levels/Strata/XR/L_Strata_XR.unity`。Unity 6000.6.5f1，直接 Play，由 LevelTestLauncher 載入共用 MRCore；不必經 Boot。不修改原版 2D、Dig、共用程式或 Build Settings。
 
-## 定稿與原版內容
+## 目前版本（12/11）
 
-本分支從 main 建立，Dig MR 尚未合併。本實作依已確認的定稿：三件文物歸位、生土層觀察題、三題平面紋飾配對、兩階段共用 60 秒。12/8 續作時已將 GOD.md 第 6 節的 Strata 段落同步為此定稿，未修改 Dig 或其他關卡段落，也未將 Dig 程式帶入。
+以期中 2D 最終規則與 GOD.md 的 MR 定稿為依據。磚瓦殘片→表土層、玻璃珠→堆積土層、印紋陶片→舊社文化層；生土層不放文物。三件歸位後回答觀察題，答對自動進入菱形紋、折線紋、平行線紋配對。題序與選項位置亂序，兩階段共用 60 秒；答對前兩題展示 0.9 秒，最後一題立即成功。超時優先；失誤不直接致敗，交共用系統扣分。
 
-- 磚瓦殘片 → 表土層；玻璃珠 → 堆積土層；印紋陶片 → 舊社文化層。生土層不放文物，放入算一次失誤。
-- 三件都歸位後才出現觀察題：「生土層未發現文物，可能代表什麼？」正確解釋為缺乏明顯的人類活動痕跡；「絕對不可能有文物」為錯誤。答錯可重試，答對自動進入紋飾配對。
-- 菱形紋、折線紋、平行線紋各一題，沿用原版圖片、裁切範圍及繪圖提示。題序與每題選項位置打亂。配對前顯示名稱與提示；答對後鎖定紋飾片、展示完成圖樣，約 0.9 秒後進入下一題；最後一題立即成功。
-- 介紹不計時。按開始後兩階段、觀察題與正確回饋共用倒數；不重設時間，超時優先於後續輸入。放錯地層、觀察答錯、紋飾配錯各算一次失誤，沒有失誤次數致敗條件。
-- 三張知識卡的 ID、標題、原文、來源與插圖引用完整保留。文字分頁以四行內文為上限；插圖引用留給正式面板。紋飾是教學示意，不視為特定出土文物的精確復刻，結算可查看原版聲明與來源。
+- 原版地層提示改為按「地層提示」才顯示答案對應，不停表。放錯層、放入生土層、觀察答錯、紋飾配錯及抓起後放空都算一次失誤；放空回原位。XRI 交接延後兩幀確認，同一次拿放避免重複扣分。
+- 倒數使用未縮放時間；介紹與知識卡不計時，暫停停止計時及作答。失去焦點時暫停。音樂沿用 2D，介紹開始播放、暫停時暫停、結束停止。
+- 使用原版三件文物圖片作立體場景中的平面替代物；地層斷面使用原版地層貼圖，紋飾保留原圖裁切。這些不是正式 3D 文物模型。
+- 歸位的文物顯示「已歸層」；HUD 同時顯示各件狀態、倒數與失誤。介紹／觀察題／暫停／知識卡在眼前固定，遊玩 HUD 固定在操作區旁，不追著頭部遮擋物件。
+- 成功直接顯示三頁完整知識卡，每件一頁、原圖在文字左側。不顯示資料來源按鈕或本關得分頁；原始教育內容與來源資料仍保留。分數照常 Report，最後「完成關卡」呼叫 Exit，交統一結算。
 
 ## 開啟與操作
 
-1. 打開 `L_Strata_XR.unity`，按 Play；點 Game 視窗取得焦點。
-2. 目前共用 XR Interaction Simulator：Tab 切換裝置、[／] 選左右手；W/A/S/D 平移、Q/E 升降，H 選頭部。其他滑鼠模式依左下角模擬器提示操作。
-3. T 模擬扳機，用射線按「開始解碼」；G 模擬握把，抓起文物，靠近各層前方寬容吸附區再放開。放對鎖定，放錯彈回。未放到插槽的物件也會回托盤。
-4. 射線回答觀察題後，從三張平面紋飾片中抓起符合提示的一張，放到陶片展示座前的配對槽。每題重新排列選項，答對的片在換題後可再次使用。
-5. 手把選單鍵／Esc 或面板「暫停」停止計時與作答。按住 R 調整桌面會自動暫停，調整後按「繼續解碼」。
-6. 結算可查看文物知識、資料來源、得分明細、重試或繼續。單關測試按繼續會回報結果並停留在測試結束面板，可停止 Play 再開始。
+1. 開啟場景並 Play，點 Game 視窗取得焦點；模擬器初始自動定位，無需 H／R。按住滑鼠右鍵看四周，放開恢復手把操作。
+2. 用射線瞄準 UI，T 模擬扳機確認。G 模擬握把：按一下拿起文物／紋飾片，再按放下；拿著後 W/A/S/D 平移、Q/E 升降。靠近正確吸附區放下即可歸位，不必精準對角度。
+3. Quest 3 使用實際手把握把鍵單按拿放、實際手部移動及扳機點 UI，不使用鍵盤；頭部自然追蹤，不執行模擬器視角程式。
+4. 選單鍵／Esc 或面板暫停；失敗可再試一次。成功看完三件知識卡後完成關卡。單關退出保留測試結束提示；正式流程由 Boot 的 Session 返回地圖。
 
-## 規則、共用系統與替換接口
+## 正式模型與面板替換
 
-- `StrataChallengeRule` 是不依賴 Unity 的純 C# 狀態機；處理計時、兩階段判定、亂序、回饋等待、暫停、終止與重設。
-- `StrataXRController` 串接現有 XRGrabbable、XRSnapSocket、Haptics。判定輸入前再次同步倒數，避免同幀超時後仍接受答案；插槽不重寫共用抓取或彈回邏輯。物件身分使用場景指定引用，不接受其他工具冒充答案。
-- 控制器在完成／逾時／暫停離開時只呼叫一次 `LevelSession.Report()`。分數直接使用共用 ScoreBreakdown；每次失誤交由共用規則扣分，不自行算分。繼續呼叫 Exit，重試呼叫 Retry；保留 Session 身分與重入防護。
-- 暫停保存規則階段並停住 Time.timeScale，音樂暫停、抓取與插槽停用；恢復、重試、離開或卸載時還原原時間倍率。完成的文物維持鎖定。
-- 正式共用面板可讀取 Controller 的 Rule、Content、Result、CanRetry／CanContinue，訂閱 Updated／Feedback，呼叫 BeginPlay、AnswerObservation、SetPaused、Retry、Continue、AbandonAndContinue。先停用整個 StrataGrayboxUI 物件；正式面板接管選單鍵時關閉 Controller 的 listenForMenu，避免切換兩次。
-- `StrataXRContent.asset` 由 Editor 透過 SerializedObject 從原版目錄複製，避開 Assembly-CSharp 不可被 asmdef 引用的限制。重建時保留已有內容資產，不覆蓋人工調整。
-- 六個 `StrataModelSlot` 可指定靜態美術 prefab；替換 Placeholder，保留外層 ID、抓取及簡單碰撞體。新模型碰撞體停用；須人工核對比例、朝向與外層碰撞範圍。
-- `StrataXRAudio` 沿用原版按鈕、正確、錯誤、失敗、轉階段及 BGM 引用；物件回饋具有空間音效，介紹不播 BGM、開始播放、暫停暫停、結束停止。不新增 AudioListener。
+完整對照與限制見 [StrataMRParityAudit.md](StrataMRParityAudit.md)。選取下列物件的 `StrataModelSlot`，指定 Model Prefab；不替換外層遊戲物件：
 
-## 重新產生與 Boot 整合
+| 替換位置 | 內容 | Fit Size（公尺） |
+|---|---|---|
+| 三件文物底下 ModelSlot | 磚瓦殘片、玻璃珠、印紋陶片 | .11 × .04 × .07 |
+| 三個可抓紋飾片底下 ModelSlot | 平面紋飾外觀 | .18 × .012 × .09 |
+| completedPattern_0～2 底下 ModelSlot | 完成紋樣展示 | .16 × .012 × .054 |
+| LayerSectionModelSlot | 地層斷面 | .42 × .39 × .09 |
+| TrayModelSlot | 托盤 | .94 × .016 × .22 |
+| PotteryDisplayModelSlot | 陶片展示座 | .26 × .05 × .16 |
 
-停止 Play，儲存或關閉未儲存場景，再選「尋跡宜大 → MR 原型 → 關卡 → 地層解碼（L_Strata_XR）」。生成器會覆蓋本關灰盒場景配置；請將正式模型配置納入生成器後再重建。
+Auto Fit 依 Renderer 邊界等比例縮放並底部置中；Model Rotation、Offset、Scale 可調方向與比例。外層 ID、BoxCollider、GripPoint、插槽及答案關聯保持不動；模型內 Collider 禁用。碰撞大小需在外層 Inspector 核對，不保證任意尺寸模型自動符合操作手感。紋飾片與完成展示要分別指定。
 
-所有關卡物件都在 XRLevelRoot 下，沒有關卡相機、玩家或 EventSystem。生成腳本使用 `addToBuild: false`，不改 Build Settings、套件或專案設定。場景、材質、網格、資料及腳本均須連同 .meta 提交。暫代模型為內建幾何，紋飾與音效沿用專案既有資產，未新增外部素材。
+正式素材放在 Chun 管理的共用 Art3D，再以唯讀引用指定至插槽。不搬動或修改對方資產；Prefab 應只有外觀、不含 Camera／玩家／XR 互動或遊戲腳本。沿用專案公尺單位、URP 材質與美術規格。知識卡圖片及文字在 Data/StrataXRContent.asset 替換；保留教育內容。
 
-LevelCatalog 已提供 `L_Strata_XR` 名稱，Editor SceneLoader 可找到場景。從 Boot 進入時 LevelTestLauncher 保留 GameManager 提供的 Session；單關啟動才建立測試 Session。Anton 仍須登錄場景並從 Boot 驗證戶外抽關、返回 Map_XR 與 Quest 輸出。編輯器未登錄 Build Settings 的重試會有 SceneLoader 備援警告。
+正式面板可停用整個 StrataGrayboxUI，訂閱 Controller 的 Updated／Feedback，讀取 Rule、Content、Result、CanRetry／CanContinue；呼叫 BeginPlay、AnswerObservation、SetPaused、Retry、Continue、AbandonAndContinue。接管選單鍵時關閉 Controller.listenForMenu。
+
+## 場景更新及整合
+
+停止 Play、儲存既有場景，選「尋跡宜大 → MR 原型 → 關卡 → 地層解碼（L_Strata_XR）」。既有場景使用升級流程，保留已指定的 Model Prefab 及其適配設定，不重建整個關卡。首次建立才產生完整灰盒；使用 addToBuild: false。重複執行不覆寫已有內容資料、原版圖片 prefab 或自訂地層貼圖。
+
+所有關卡物件在 XRLevelRoot 下，場景沒有 Camera、AudioListener、EventSystem 或玩家。Report／Retry／Exit 均經 LevelSession。Anton 仍須處理正式場景登錄、Boot 抽關／回地圖、共用面板及 Quest 打包整合。
+
+## 本次驗證範圍
+
+12/11：Unity 編譯成功，Console 當前 0 Error；Editor 場景引用檢查為 6 個抓取物件、5 個吸附槽、12 個模型插槽、6 個固定抓取點、0 遺失腳本，且沒有關卡相機／AudioListener／EventSystem。原版圖片 prefab 已指定三件文物。
+
+依使用者安排，本次未跑完整自動測試或 PlayMode，也未驗證頭盔。更新了放空失誤與新版 UI／場景的測試，但尚未執行；以下歷史通過數不代表本次結果。抓取切換、吸附、UI 可讀性、三頁長文、完整遊玩／重試、不同形狀模型的操作相容性仍須人工驗證。正式模型與正式共用面板尚未交付，不宣稱已完全相容。
 
 ## 自動驗證與待驗收
 

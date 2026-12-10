@@ -11,6 +11,17 @@ namespace XunJiYiDa.Levels.Strata.XR.Tests
             for (int i = 0; i < 3; i++) rule.Place(i, i + 1);
             rule.Observe(true); return rule;
         }
+        [Test] public void UnplacedDropUsesOriginalMistakeRuleOnlyDuringActivePlacement()
+        {
+            var r = new StrataChallengeRule();
+            Assert.That(r.DropOutside(), Is.EqualTo(StrataAnswer.Ignored));
+            r.Begin(); Assert.That(r.DropOutside(), Is.EqualTo(StrataAnswer.Wrong));
+            Assert.That(r.LayerMistakes, Is.EqualTo(1));
+            for (int i = 0; i < 3; i++) r.Place(i, i + 1);
+            Assert.That(r.DropOutside(), Is.EqualTo(StrataAnswer.Ignored));
+            r.Observe(true); Assert.That(r.DropOutside(), Is.EqualTo(StrataAnswer.Wrong));
+            Assert.That(r.PatternMistakes, Is.EqualTo(1));
+        }
         [TestCase(0)] [TestCase(-1)] [TestCase(double.NaN)] [TestCase(double.PositiveInfinity)]
         public void RejectsInvalidDuration(double seconds) => Assert.Throws<ArgumentOutOfRangeException>(() => new StrataChallengeRule(seconds));
         [Test] public void IntroductionDoesNotCountDownAndStartsOnce()

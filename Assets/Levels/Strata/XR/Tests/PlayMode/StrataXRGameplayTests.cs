@@ -70,7 +70,7 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
         [UnityTest] public IEnumerator IntroductionPauseAndResumeGateClockInputAndMusic()
         {
             Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Ready)); Assert.IsTrue(LevelSession.Current.IsTestRun); Assert.IsTrue(MRCore.Instance.IsSimulated);
-            Assert.IsTrue(c.Artifacts.All(a=>!a.Interactable.enabled)); Assert.IsFalse(Music().isPlaying); Fits();
+            Assert.IsTrue(c.Artifacts.All(a=>!a.Interactable.enabled)); Assert.IsTrue(Music().isPlaying); Fits();
             Click("開始解碼"); yield return null; Assert.IsTrue(Music().isPlaying);
             Click("暫停"); yield return null; double time=c.Rule.RemainingTime; float scaled=Time.time;
             yield return new WaitForSecondsRealtime(.15f);
@@ -85,13 +85,10 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
             Assert.That(c.Result.Score.ClearBonus,Is.EqualTo(1000)); Assert.That(c.Result.Reward,Is.EqualTo(ArtifactId.PotteryJar)); Fits();
             for(int card=0;card<3;card++)
             {
-                ui.ShowKnowledge(card); yield return null; var pages=StrataXRText.Pages(c.Content.Card(card).Body);
-                for(int page=0;page<pages.Length;page++) { Assert.That(Text(),Does.Contain(pages[page])); Fits(); if(page+1<pages.Length){ Click("下一頁"); yield return null; } }
-                Click("資料來源"); yield return null; Assert.That(Text(),Does.Contain(StrataXRText.Pages(c.Content.Card(card).Source)[0])); Fits();
                 ui.ShowKnowledge(card); yield return null;
+                Assert.That(Text(), Does.Contain(c.Content.Card(card).Body));
+                Assert.That(Text(), Does.Not.Contain("資料來源").And.Not.Contain("本關得分")); Fits();
             }
-            ui.ShowScore(); yield return null; Assert.That(Text(),Does.Contain("通關基礎").And.Contain("本關得分")); Fits();
-            ui.ShowPatternSource(); yield return null; Fits();
             Assert.IsTrue(c.Continue()); Assert.IsFalse(c.Continue()); Assert.IsFalse(LevelSession.IsActive); yield return null;
         }
         [UnityTest] public IEnumerator WrongLayerSterileLayerAndPatternEjectCountOnlyOneEach()
