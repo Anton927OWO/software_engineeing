@@ -10,12 +10,24 @@ namespace XunJiYiDa.Levels.Dig.XR
     public sealed class DigXRGrayboxUI : MonoBehaviour
     {
         [SerializeField] private DigXRFlow flow;
-        [SerializeField] private Vector3 panelPosition = new Vector3(0, .20f, .25f);
+        [SerializeField] private DigXRKnowledgeIllustration illustration;
+        [SerializeField] private Vector3 panelPosition = new Vector3(0, .035f, .31f);
+        [SerializeField] private Vector3 panelRotation = new Vector3(60, 0, 0);
+        [SerializeField, Range(.3f, 1)] private float panelScale = .75f;
+        [SerializeField] private Vector3 hudPosition = new Vector3(0, .16f, .30f);
+        [SerializeField] private Vector3 hudRotation = new Vector3(20, 0, 0);
+        [SerializeField, Range(.6f, 1.5f)] private float introductionDistance = .65f;
+        [SerializeField, Range(.6f, 1.2f)] private float introductionScale = .8f;
         WorldPanel panel;
+        Vector3 basePanelScale, introductionCenter;
+        Quaternion introductionRotation;
+        bool introductionPlaced;
         DigChallengeState? shownState;
-        string notice = "", lastTitle, lastBody;
-        float noticeUntil;
+        string lastTitle, lastBody;
+        readonly DigXRNotice notices = new DigXRNotice();
+        readonly float[] completionFlashUntil = new float[3];
         bool auxiliaryPage;
+        float successPanelAt = float.NaN;
 
         public WorldPanel Panel => panel;
         public DigXRFlow Flow => flow;
@@ -31,6 +43,13 @@ namespace XunJiYiDa.Levels.Dig.XR
         void Start()
         {
             panel = WorldPanel.Create(transform, panelPosition);
+            if (panel != null)
+            {
+                panel.FaceHead = false;
+                basePanelScale = panel.transform.localScale;
+                panel.transform.localRotation = Quaternion.Euler(panelRotation);
+                panel.transform.localScale *= panelScale;
+            }
             Refresh();
         }
 
@@ -43,9 +62,61 @@ namespace XunJiYiDa.Levels.Dig.XR
 
         void Update()
         {
-            if (notice.Length == 0 || Time.unscaledTime < noticeUntil) return;
-            notice = "";
+            if (flow.Rule == null) return;
+            bool warning = false, deep = false;
+            for (int i = 0; i < 3; i++) { warning |= flow.Rule.IsWarning(i); deep |= flow.Rule.IsDeep(i); }
+            notices.Tick(Time.unscaledDeltaTime, flow.Rule.State == DigChallengeState.Playing, warning, deep);
             Refresh();
+        }
+
+        void LateUpdate()
+        {
+            if (panel == null || flow.Rule == null) return;
+            if (flow.Rule.State == DigChallengeState.Ready)
+            {
+                var core = MRCore.Instance;
+                if (!introductionPlaced)
+                {
+                    if (core == null || core.Head == null || core.Table == null ||
+                        core.Head.position.y <= core.Table.transform.position.y + .15f) { panel.Hide(); return; }
+                    var forward = core.Head.forward; forward.y = 0;
+                    if (forward.sqrMagnitude < .001f) forward = core.Table.transform.forward;
+                    forward.Normalize();
+                    introductionCenter = core.Head.position + forward * introductionDistance - Vector3.up * .04f;
+                    introductionRotation = Quaternion.LookRotation(forward, Vector3.up);
+                    introductionPlaced = true;
+                }
+                panel.Show();
+                panel.transform.localScale = basePanelScale * introductionScale;
+                panel.transform.rotation = introductionRotation;
+                float height = ((RectTransform)panel.transform).rect.height * panel.transform.lossyScale.y;
+                panel.transform.position = introductionCenter - panel.transform.up * (height * .5f);
+            }
+            else
+            {
+                panel.Show();
+                if (flow.Rule.State == DigChallengeState.Playing)
+                {
+                    // 固定在土層後緣上方中央，位置和朝向不跟隨頭部；整張面板在清刷區之外。
+                    panel.transform.localPosition = hudPosition;
+                    panel.transform.localRotation = Quaternion.Euler(hudRotation);
+                    panel.transform.localScale = basePanelScale * panelScale;
+                    return;
+                }
+                var core = MRCore.Instance;
+                if (core == null || core.Head == null) return;
+                var forward = Vector3.ProjectOnPlane(core.Head.forward, Vector3.up);
+                if (forward.sqrMagnitude < .001f) forward = transform.forward;
+                forward.Normalize();
+                // 暫停、結算與知識卡回到眼前；這些頁面已停止刷土。
+                float pitch = 3;
+                var direction = Quaternion.AngleAxis(pitch, Vector3.Cross(Vector3.up, forward)) * forward;
+                panel.transform.localScale = basePanelScale * introductionScale;
+                panel.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+                float height = ((RectTransform)panel.transform).rect.height * panel.transform.lossyScale.y;
+                panel.transform.position = core.Head.position + direction * introductionDistance - panel.transform.up * height * .5f;
+            }
+            if (illustration != null) illustration.AlignTo((RectTransform)panel.transform);
         }
 
         public void BeginPlay() => flow.BeginPlay();
@@ -53,60 +124,26 @@ namespace XunJiYiDa.Levels.Dig.XR
         public void Retry() => flow.Retry();
         public void Continue() => flow.Continue();
 
-        public void ShowKnowledge(int index) => ShowKnowledgePage(index, 0);
+        public void ShowKnowledge(int index) => ShowKnowledgePage(index);
 
-        void ShowKnowledgePage(int index, int page)
+        void ShowKnowledgePage(int index)
         {
             if (panel == null || flow.Result == null || flow.HasExited || index < 0 || index >= flow.Knowledge.Count) return;
             var card = flow.Knowledge.Get(index);
-            var pages = DigXRText.Pages(card.Body);
-            if (page < 0 || page >= pages.Length) return;
             auxiliaryPage = true;
             panel.ClearButtons();
-            SetText($"{card.Title}｜{page + 1}/{pages.Length}", pages[page]);
-            if (page > 0) panel.AddButton("上一頁", () => ShowKnowledgePage(index, page - 1));
-            else if (index > 0) panel.AddButton("前一文物", () => ShowKnowledge(index - 1));
-            if (page + 1 < pages.Length) panel.AddButton("下一頁", () => ShowKnowledgePage(index, page + 1));
-            else if (index + 1 < flow.Knowledge.Count) panel.AddButton("下一文物", () => ShowKnowledge(index + 1));
-            panel.AddButton("資料來源", () => ShowSource(index, page, 0));
-            panel.AddButton("返回結算", BackToResult);
-        }
-
-        void ShowSource(int artifact, int bodyPage, int sourcePage)
-        {
-            var card = flow.Knowledge.Get(artifact);
-            var pages = DigXRText.Pages(card.Source);
-            panel.ClearButtons();
-            SetText(card.Title + "｜資料來源", pages[sourcePage]);
-            if (sourcePage > 0) panel.AddButton("上一頁", () => ShowSource(artifact, bodyPage, sourcePage - 1));
-            if (sourcePage + 1 < pages.Length) panel.AddButton("下一頁", () => ShowSource(artifact, bodyPage, sourcePage + 1));
-            panel.AddButton("返回知識卡", () => ShowKnowledgePage(artifact, bodyPage));
-        }
-
-        public void ShowScoreDetails()
-        {
-            if (panel == null || flow.Result == null || flow.HasExited) return;
-            auxiliaryPage = true;
-            panel.ClearButtons();
-            SetText("得分明細", DigXRText.ScoreDetails(flow.Result.Score));
-            panel.AddButton("返回結算", BackToResult);
-        }
-
-        void BackToResult()
-        {
-            auxiliaryPage = false;
-            shownState = null;
-            Refresh();
+            SetText($"{card.Title}｜{index + 1}/{flow.Knowledge.Count}", card.Body);
+            if (illustration != null) illustration.Show(card.Illustration);
+            if (index > 0) ViewButton("上一頁", () => ShowKnowledge(index - 1));
+            if (index + 1 < flow.Knowledge.Count) ViewButton("下一頁", () => ShowKnowledge(index + 1));
+            else panel.AddButton("完成關卡", Continue);
         }
 
         void OnFeedback(int zone, DigBrushFeedback feedback)
         {
-            if ((feedback & DigBrushFeedback.Damage) != 0) notice = "文物受損！請放慢刷動";
-            else if ((feedback & DigBrushFeedback.Completed) != 0) notice = flow.Knowledge.Get(zone).Title + "清理完成！";
-            else if ((feedback & DigBrushFeedback.Warning) != 0) notice = "刷得太快了，請放慢";
-            else if ((feedback & DigBrushFeedback.Deep) != 0) notice = "刷頭壓得太深，請稍微抬高";
-            else notice = "發現文物，請小心清理";
-            noticeUntil = Time.unscaledTime + 2;
+            notices.Show(flow.Knowledge.Get(zone).Title, feedback);
+            if ((feedback & DigBrushFeedback.Completed) != 0)
+                completionFlashUntil[zone] = Time.unscaledTime + .8f;
         }
 
         void Refresh()
@@ -120,6 +157,19 @@ namespace XunJiYiDa.Levels.Dig.XR
             }
             if (auxiliaryPage) return;
             var rule = flow.Rule;
+            if (rule.State == DigChallengeState.Succeeded && shownState != DigChallengeState.Succeeded)
+            {
+                if (float.IsNaN(successPanelAt))
+                {
+                    successPanelAt = Time.unscaledTime + .5f;
+                    panel.ClearButtons();
+                }
+                // 保留原有0.5秒過渡，直接閱讀文物知識；得分交給最後統一結算。
+                if (Time.unscaledTime < successPanelAt) return;
+                shownState = DigChallengeState.Succeeded;
+                ShowKnowledge(0);
+                return;
+            }
             if (shownState != rule.State)
             {
                 shownState = rule.State;
@@ -134,8 +184,6 @@ namespace XunJiYiDa.Levels.Dig.XR
                 }
                 else
                 {
-                    panel.AddButton("文物知識", () => ShowKnowledge(0));
-                    panel.AddButton("得分明細", ShowScoreDetails);
                     panel.AddButton("再試一次", Retry);
                     panel.AddButton("繼續", Continue);
                 }
@@ -143,37 +191,60 @@ namespace XunJiYiDa.Levels.Dig.XR
             if (rule.State == DigChallengeState.Ready)
             {
                 double limit = LevelSession.Current != null ? LevelSession.Current.TimeLimit : rule.RemainingTime;
-                SetText("考古小隊｜淺土盤清理", $"握把鍵拿刷子，讓刷毛貼近土面來回刷。\n三件各清理至 70%，共用 {Math.Ceiling(limit)} 秒。\n快刷先警告，持續快刷才損傷；深壓只提醒。\nEsc 暫停；按住 R 重新擺桌，調整後再繼續。");
+                SetText("考古小隊", $"{Math.Ceiling(limit)} 秒內找出 3 件文物。\n輕刷泥土，文物露出 70% 即完成發掘。\n側邊握把按一下拿起刷子，再按一下放下。\n刷得太快會損傷文物；左手選單可暫停。");
             }
             else if (rule.State == DigChallengeState.Paused)
-                SetText("已暫停", "倒數、清土、損傷及音樂均已暫停。\n調整桌面後，按「繼續清理」再拿起刷子。\n離開本關會以未通關結果繼續旅程。");
+                SetText("考古暫停", "挑戰已暫停，時間不會減少。\n按「繼續清理」，再拿起刷子繼續發掘。\n離開本關會以未通關結果繼續旅程。");
             else if (rule.HasEnded)
             {
                 var result = flow.Result;
-                string title = rule.State == DigChallengeState.Succeeded ? "三件文物清理完成！"
+                string title = rule.State == DigChallengeState.Succeeded ? "考古完成！"
                     : rule.State == DigChallengeState.TimedOut ? "時間到，清理未完成"
                     : rule.State == DigChallengeState.DamagedOut ? "文物損傷達到上限" : "本關已結束";
-                string reward = result.Reward != ArtifactId.None ? LevelCatalog.GetArtifactName(result.Reward) : "—";
-                SetText(title, $"清理 {result.FoundCount}/3　損傷 {result.DamageCount}/3\n剩餘 {Math.Ceiling(result.RemainingTime)} 秒　得分 {result.Score.Total}\n本關文物：{reward}（由共用系統處理）\n可查看知識卡與明細、重試或繼續。");
+                SetText(title, $"已發掘 {result.FoundCount}/3 件　損傷 {result.DamageCount}/3\n可以再試一次，或繼續旅程。\n成績將於旅程最後統一結算。");
             }
             else
             {
-                string title = notice.Length > 0 ? notice : "考古小隊｜來回輕刷土面";
+                string fallback = flow.IsBrushHeld ? "小心清理，輕刷泥土"
+                    : flow.IsBrushTargeted ? "已對準刷子｜按握把鍵拿起" : "將手靠近刷柄，或用射線對準刷子";
+                bool anyWarning = false, anyDeep = false;
                 for (int i = 0; i < 3; i++)
-                    if (rule.IsDeep(i)) title = "刷頭壓得太深，請稍微抬高";
-                    else if (rule.IsWarning(i)) title = "刷得太快了，請放慢";
-                string body = $"剩餘 {Math.Ceiling(rule.RemainingTime)} 秒　損傷 {rule.DamageCount}/3";
+                { anyDeep |= rule.IsDeep(i); anyWarning |= rule.IsWarning(i); }
+                string title = notices.Message(anyWarning, anyDeep, fallback);
+                if (notices.HasDamage) title = "<color=#A34626>" + title + "</color>";
+                else if (anyWarning) title = "<color=#A34A3B>" + title + "</color>";
+                else if (!anyDeep && notices.HasCompletion) title = "<b>" + title + "</b>";
+                string time = $"剩餘 {Math.Ceiling(rule.RemainingTime)} 秒";
+                if (Math.Ceiling(rule.RemainingTime) <= 10) time = "<color=#A34A3B>" + time + "</color>";
+                string body = time + $"　損傷 {rule.DamageCount}/3　發掘 {rule.FoundCount}/3";
                 for (int i = 0; i < 3; i++)
-                    body += $"\n{flow.Knowledge.Get(i).Title}　{(rule.IsCompleted(i) ? "完成" : Math.Floor(rule.GetGrid(i).RevealedRatio * 100) + "% / 70%")}";
+                {
+                    string name = flow.Knowledge.Get(i).Title;
+                    if (rule.IsCompleted(i))
+                    {
+                        string row = $"<b>{name}　已完成發掘（70%達成）</b>";
+                        // 只讓該件UI底色亮一下，不染色文物，不反覆閃爍。
+                        if (Time.unscaledTime < completionFlashUntil[i]) row = "<mark=#E8CA7B88>" + row + "</mark>";
+                        body += "\n" + row;
+                    }
+                    else body += $"\n{name}　已清理 {Math.Floor(rule.GetGrid(i).RevealedRatio * 100)}% / 70%";
+                }
                 SetText(title, body);
             }
         }
 
         void SetText(string title, string body)
         {
+            if (illustration != null) illustration.Show(null);
             if (title == lastTitle && body == lastBody) return;
             lastTitle = title; lastBody = body;
             panel.SetText(title, body);
         }
+
+        void ViewButton(string label, Action action) => panel.AddButton(label, () =>
+        {
+            flow.NotifyPanelAction();
+            action();
+        });
     }
 }

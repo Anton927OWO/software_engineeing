@@ -33,8 +33,9 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
         }
 
         static DigBrushSettings DangerSettings(double protection = 0, double cooldown = 0.5) =>
-            new DigBrushSettings(removalPerMeter: 0.01, fastSpeed: 0.1,
-                warningAfter: 0.15, damageAfter: 0.4, firstSeenProtection: protection, damageCooldown: cooldown);
+            new DigBrushSettings(removalPerSecond: 0.01, fastSpeed: 0.1,
+                warningAfter: 0.15, damageAfter: 0.4, firstSeenProtection: protection, damageCooldown: cooldown,
+                speedWindow: .1, firstVisibleOpacity: .5, firstVisibleSamples: 1, artifactHitScale: 1);
 
         [Test]
         public void ReadyPauseAndTerminalStates_DoNotAdvanceOrClean()
@@ -57,9 +58,9 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
         }
 
         [Test]
-        public void EachArtifactNeedsSeventyPercent_ThenClearsRemainingCover()
+        public void EachArtifactNeedsSeventyPercent_ThenPreservesRemainingCoverLikeOriginal()
         {
-            var rule = Create(new DigBrushSettings(removalPerMeter: 20, maxStrokeDistance: 2));
+            var rule = Create(new DigBrushSettings(removalPerSecond: 20, maxStrokeDistance: 2));
             rule.Begin();
             for (int zone = 0; zone < 3; zone++)
             {
@@ -69,7 +70,7 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
                 Assert.IsFalse(rule.IsCompleted(zone));
                 Stroke(rule, zone, 0.15, 1, radius: 0.02); // 七格 = 70%。
                 Assert.IsTrue(rule.IsCompleted(zone));
-                Assert.That(rule.GetGrid(zone).RevealedRatio, Is.EqualTo(1));
+                Assert.That(rule.GetGrid(zone).RevealedRatio, Is.EqualTo(.7));
                 Assert.That(rule.FoundCount, Is.EqualTo(zone + 1));
                 Assert.That(rule.GetFeedback(zone) & DigBrushFeedback.Completed, Is.Not.Zero);
                 if (zone < 2) Assert.That(rule.State, Is.EqualTo(DigChallengeState.Playing));
@@ -148,18 +149,18 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
         }
 
         [Test]
-        public void LargeStep_MustExposeWarningBeforeRecordingDamage()
+        public void LargeStep_Matches2DThresholdWithoutAnExtraWarningFrame()
         {
             // 降低快刷門檻，讓較長步驟仍是高速。
-            var slowThreshold = new DigBrushSettings(removalPerMeter: 0.01, fastSpeed: 0.001,
-                warningAfter: 0.1, damageAfter: 0.2, firstSeenProtection: 0);
+            var slowThreshold = new DigBrushSettings(removalPerSecond: 0.01, fastSpeed: 0.001,
+                warningAfter: 0.1, damageAfter: 0.2, firstSeenProtection: 0, firstVisibleOpacity: .5, firstVisibleSamples: 1, artifactHitScale: 1);
             var rule = Create(slowThreshold); rule.Begin(); PrimeVisible(rule);
             Stroke(rule, 0, -0.46);
             Stroke(rule, 0, -0.44, 1);
-            Assert.IsTrue(rule.IsWarning(0));
-            Assert.That(rule.DamageCount, Is.Zero);
-            Stroke(rule, 0, -0.46, 1);
             Assert.That(rule.DamageCount, Is.EqualTo(1));
+            Assert.That(rule.GetFeedback(0) & DigBrushFeedback.Warning, Is.Not.Zero);
+            Assert.That(rule.GetFeedback(0) & DigBrushFeedback.Damage, Is.Not.Zero);
+            Assert.That(rule.GetDanger(0), Is.Zero);
         }
 
         [Test]
@@ -171,6 +172,8 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
             Stroke(rule, 0, -0.46); // 停留原位。
             Assert.That(rule.GetDanger(0), Is.LessThan(before));
             rule.Step(0.2);
+            Assert.That(rule.GetDanger(0), Is.EqualTo(.05).Within(1e-8), "原場景危險值每秒衰退 0.5。");
+            rule.Step(.11);
             Assert.That(rule.GetDanger(0), Is.Zero);
             Stroke(rule, 1, -0.45);
             Assert.That(rule.GetDanger(1), Is.Zero);
@@ -263,9 +266,12 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
             }
             Assert.That(rule.DamageCount, Is.EqualTo(1));
             rule.SetPaused(true); rule.Step(30); rule.SetPaused(false);
-            Fast(rule, 5); // 起筆＋四次快刷，仍在 0.5 秒冷卻內。
+            Fast(rule, 4); // 0.4秒仍在冷卻內。
             Assert.That(rule.DamageCount, Is.EqualTo(1));
             Assert.That(rule.GetDanger(0), Is.EqualTo(0).Within(1e-8));
+            Fast(rule, 1, start: 4); // 2D的 < cooldown 判定：到0.5秒當步恢復累積。
+            Assert.That(rule.DamageCount, Is.EqualTo(1));
+            Assert.That(rule.GetDanger(0), Is.EqualTo(.1).Within(1e-8));
         }
 
         [Test]
@@ -285,7 +291,7 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
         [Test]
         public void DeadlineWinsOverFinalStroke()
         {
-            var rule = Create(new DigBrushSettings(removalPerMeter: 100), duration: 0.2);
+            var rule = Create(new DigBrushSettings(removalPerSecond: 100), duration: 0.2);
             rule.Begin();
             Stroke(rule, 0, -0.45);
             Stroke(rule, 0, -0.44);

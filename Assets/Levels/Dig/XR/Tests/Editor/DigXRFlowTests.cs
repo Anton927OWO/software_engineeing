@@ -50,8 +50,9 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
                 surfaces[i] = zone.AddComponent<DigXRBrushSurface>();
                 surfaces[i].ConfigureGrid(10, 1, 1, .1f, DigSoilGridTests.All(10));
             }
-            controller.Initialize(surfaces, new DigBrushSettings(removalPerMeter: .01, fastSpeed: .1,
-                warningAfter: .1, damageAfter: .2, firstSeenProtection: 0, damageCooldown: 0));
+            controller.Initialize(surfaces, new DigBrushSettings(removalPerSecond: .01, fastSpeed: .1,
+                warningAfter: .1, damageAfter: .2, firstSeenProtection: 0, damageCooldown: 0,
+                speedWindow: .1, firstVisibleOpacity: .5, firstVisibleSamples: 1, artifactHitScale: 1));
             var brushObject = new GameObject("刷子"); brushObject.transform.SetParent(root.transform);
             var brush = brushObject.AddComponent<XRGrabbable>();
             flow = root.AddComponent<DigXRFlow>();

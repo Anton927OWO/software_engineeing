@@ -8,22 +8,12 @@ namespace XunJiYiDa.Levels.Dig.XR
     {
         [SerializeField] private DigXRController controller;
         [SerializeField] private DigXRBrushSurface surface;
-        [SerializeField, Min(0.001f)] private float fullHeight = 0.045f;
-        [SerializeField] private float bottom = 0.003f;
 
         Mesh mesh;
         Vector3[] vertices;
         double[] lastSoil;
 
-        static readonly Vector3[] Cube =
-        {
-            new Vector3(-.5f,0,-.5f), new Vector3(-.5f,1,-.5f), new Vector3(.5f,1,-.5f), new Vector3(.5f,0,-.5f),
-            new Vector3(.5f,0,.5f), new Vector3(.5f,1,.5f), new Vector3(-.5f,1,.5f), new Vector3(-.5f,0,.5f),
-            new Vector3(-.5f,0,.5f), new Vector3(-.5f,1,.5f), new Vector3(-.5f,1,-.5f), new Vector3(-.5f,0,-.5f),
-            new Vector3(.5f,0,-.5f), new Vector3(.5f,1,-.5f), new Vector3(.5f,1,.5f), new Vector3(.5f,0,.5f),
-            new Vector3(-.5f,1,-.5f), new Vector3(-.5f,1,.5f), new Vector3(.5f,1,.5f), new Vector3(.5f,1,-.5f),
-            new Vector3(-.5f,0,.5f), new Vector3(-.5f,0,-.5f), new Vector3(.5f,0,-.5f), new Vector3(.5f,0,.5f)
-        };
+        static readonly Vector3[] Top = { new Vector3(-.5f,1,-.5f), new Vector3(-.5f,1,.5f), new Vector3(.5f,1,.5f), new Vector3(.5f,1,-.5f) };
 
         void OnEnable()
         {
@@ -48,7 +38,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             if (grid == null) return;
             if (mesh == null)
             {
-                mesh = CreateMesh(grid, fullHeight, bottom);
+                mesh = CreateMesh(grid);
                 mesh.MarkDynamic();
                 GetComponent<MeshFilter>().sharedMesh = mesh;
                 vertices = mesh.vertices;
@@ -61,7 +51,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 double soil = grid.GetSoil(i);
                 if (soil == lastSoil[i]) continue;
                 lastSoil[i] = soil;
-                WriteCell(vertices, grid, i, (float)soil, fullHeight, bottom);
+                WriteCell(vertices, grid, i, (float)soil);
                 changed = true;
             }
             if (!changed) return;
@@ -70,21 +60,25 @@ namespace XunJiYiDa.Levels.Dig.XR
         }
 
         /// <summary>供 Editor 建置灰盒預覽；執行時另建獨立網格，不修改共用資產。</summary>
-        public static Mesh CreateMesh(DigSoilGrid grid, float height = 0.045f, float baseHeight = 0.003f)
+        public static Mesh CreateMesh(DigSoilGrid grid)
         {
-            var points = new Vector3[grid.CellCount * 24];
-            var triangles = new int[grid.CellCount * 36];
+            var points = new Vector3[grid.CellCount * 4];
+            var triangles = new int[grid.CellCount * 6];
             var normals = new Vector3[points.Length];
-            var directions = new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right, Vector3.up, Vector3.down };
+            var uvs = new Vector2[points.Length];
+
             for (int cell = 0; cell < grid.CellCount; cell++)
             {
-                WriteCell(points, grid, cell, (float)grid.GetSoil(cell), height, baseHeight);
-                for (int face = 0; face < 6; face++)
+                WriteCell(points, grid, cell, (float)grid.GetSoil(cell));
+                for (int corner = 0; corner < 4; corner++)
+                    uvs[cell * 4 + corner] = new Vector2(points[cell * 4 + corner].x / (float)grid.Width + .5f,
+                        points[cell * 4 + corner].z / (float)grid.Depth + .5f);
+                for (int face = 0; face < 1; face++)
                 {
-                    int v = cell * 24 + face * 4, t = cell * 36 + face * 6;
+                    int v = cell * 4, t = cell * 6;
                     triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = v + 2;
                     triangles[t + 3] = v; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
-                    for (int i = 0; i < 4; i++) normals[v + i] = directions[face];
+                    for (int i = 0; i < 4; i++) normals[v + i] = Vector3.up;
                 }
             }
             var result = new Mesh { name = "DigSoilGrid" };
@@ -92,20 +86,24 @@ namespace XunJiYiDa.Levels.Dig.XR
             result.vertices = points;
             result.triangles = triangles;
             result.normals = normals;
+            result.uv = uvs;
             result.RecalculateBounds();
             return result;
         }
 
-        static void WriteCell(Vector3[] points, DigSoilGrid grid, int index, float soil, float height, float baseHeight)
+        static void WriteCell(Vector3[] points, DigSoilGrid grid, int index, float soil)
         {
             float width = (float)grid.Width / grid.Columns, depth = (float)grid.Depth / grid.Rows;
             float x = (index % grid.Columns + .5f) * width - (float)grid.Width * .5f;
             float z = (index / grid.Columns + .5f) * depth - (float)grid.Depth * .5f;
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 4; i++)
             {
                 // 清空格子收合成零面積，留下真正可見的缺口。
-                var unit = soil <= 0 ? Vector3.zero : Cube[i];
-                points[index * 24 + i] = new Vector3(x + unit.x * width, baseHeight + unit.y * height * soil, z + unit.z * depth);
+                // 與 2D 的 20% 露出閘一致；避免視覺已看見、規則卻仍算覆土。
+                var unit = soil <= .2f + 1e-6f ? Vector3.zero : Top[i];
+                float top = (float)grid.SurfaceHeight(index);
+                points[index * 4 + i] = new Vector3(x + unit.x * width,
+                    (float)DigSoilProfile.Bottom + unit.y * (top - (float)DigSoilProfile.Bottom), z + unit.z * depth);
             }
         }
     }

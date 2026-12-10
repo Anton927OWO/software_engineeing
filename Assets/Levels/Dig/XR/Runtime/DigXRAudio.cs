@@ -20,6 +20,8 @@ namespace XunJiYiDa.Levels.Dig.XR
 
         AudioSource effects, brush, music;
         DigChallengeState? lastState;
+        XRGrabbable grabbable;
+        float lastBrushMotion = -999;
 
         void Awake()
         {
@@ -27,6 +29,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             brush = Source("BrushLoop", true, 1, 1);
             music = Source("Music", true, .32f, 0);
             brush.clip = brushLoop; music.clip = levelBgm;
+            grabbable = tool != null ? tool.GetComponent<XRGrabbable>() : null;
         }
 
         AudioSource Source(string name, bool loop, float volume, float spatial)
@@ -45,13 +48,16 @@ namespace XunJiYiDa.Levels.Dig.XR
             controller.Updated += Sync;
             controller.Feedback += OnFeedback;
             flow.ActionInvoked += Click;
+            if (grabbable != null) grabbable.Released += StopBrush;
         }
+        void Start() => Sync();
 
         void OnDisable()
         {
             controller.Updated -= Sync;
             controller.Feedback -= OnFeedback;
             flow.ActionInvoked -= Click;
+            if (grabbable != null) grabbable.Released -= StopBrush;
             if (brush != null) brush.Stop();
             if (music != null) music.Stop();
             if (effects != null) effects.Stop();
@@ -59,6 +65,12 @@ namespace XunJiYiDa.Levels.Dig.XR
         }
 
         void Click() => Play(buttonClick, .5f);
+        void StopBrush(XRGrabbable _) { lastBrushMotion = -999; if (brush != null) brush.Stop(); }
+        public void ToolClick(Vector3 position)
+        {
+            effects.transform.position = position;
+            Play(buttonClick, .5f);
+        }
         void Play(AudioClip clip, float volume)
         {
             if (clip != null && effects != null) effects.PlayOneShot(clip, volume);
@@ -67,11 +79,16 @@ namespace XunJiYiDa.Levels.Dig.XR
         void OnFeedback(int zone, DigBrushFeedback flags)
         {
             if (surfaces != null && zone < surfaces.Length && surfaces[zone] != null)
+            {
                 effects.transform.position = surfaces[zone].transform.position;
+                if (surfaces[zone].Layout != null)
+                {
+                    var position = surfaces[zone].Layout.Position(zone);
+                    effects.transform.position = surfaces[zone].transform.TransformPoint(new Vector3(position.x, .02f, position.y));
+                }
+            }
             if ((flags & DigBrushFeedback.Damage) != 0) Play(artifactDamage, .7f);
-            else if ((flags & DigBrushFeedback.Completed) != 0) Play(artifactDiscovery, .6f);
-            else if ((flags & DigBrushFeedback.FirstSeen) != 0) Play(buttonClick, .4f);
-            else if ((flags & (DigBrushFeedback.Warning | DigBrushFeedback.Deep)) != 0) Play(buttonClick, .3f);
+            else if ((flags & DigBrushFeedback.FirstSeen) != 0) Play(artifactDiscovery, .6f);
         }
 
         void Sync()
@@ -80,18 +97,22 @@ namespace XunJiYiDa.Levels.Dig.XR
             if (rule == null || music == null) return;
             if (rule.State != lastState)
             {
-                if (rule.State == DigChallengeState.Playing && levelBgm != null)
+                if ((rule.State == DigChallengeState.Ready || rule.State == DigChallengeState.Playing) && levelBgm != null)
                 {
                     if (lastState == DigChallengeState.Paused) music.UnPause();
-                    else music.Play();
+                    else if (!music.isPlaying) music.Play();
                 }
                 else if (rule.State == DigChallengeState.Paused) music.Pause();
                 else music.Stop();
-                if (rule.HasEnded) Play(rule.State == DigChallengeState.Succeeded ? challengeSuccess : challengeFailure, .7f);
+                if (rule.HasEnded) Play(rule.State == DigChallengeState.Succeeded ? challengeSuccess : challengeFailure,
+                    rule.State == DigChallengeState.Succeeded ? .7f : .6f);
                 lastState = rule.State;
             }
             bool moving = false;
             for (int i = 0; i < 3; i++) moving |= rule.IsBrushing(i);
+            if (moving) lastBrushMotion = Time.unscaledTime;
+            else if (rule.State != DigChallengeState.Playing) lastBrushMotion = -999;
+            moving |= Time.unscaledTime - lastBrushMotion <= .12f;
             moving &= rule.State == DigChallengeState.Playing;
             if (tool != null) brush.transform.position = tool.Tip.position;
             if (moving && brushLoop != null) { if (!brush.isPlaying) brush.Play(); }

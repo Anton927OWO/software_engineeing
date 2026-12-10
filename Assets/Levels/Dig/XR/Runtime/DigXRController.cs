@@ -10,12 +10,12 @@ namespace XunJiYiDa.Levels.Dig.XR
     public sealed class DigXRController : MonoBehaviour
     {
         [SerializeField] private DigXRBrushSurface[] surfaces = Array.Empty<DigXRBrushSurface>();
-        [SerializeField, Min(0.001f)] private float removalPerMeter = 4;
-        [SerializeField, Min(0.001f)] private float fastSpeed = 0.8f;
-        [SerializeField, Min(0.001f)] private float warningAfter = 0.15f;
-        [SerializeField, Min(0.001f)] private float damageAfter = 0.6f;
-        [SerializeField, Min(0.001f)] private float dangerDecay = 1;
-        [SerializeField, Min(0)] private float firstSeenProtection = 0.5f;
+        [SerializeField, Min(0.001f)] private float removalPerSecond = 8;
+        [SerializeField, Min(0.001f)] private float fastSpeed = 950f * .9f / 1300;
+        [SerializeField, Min(0.001f)] private float warningAfter = 0.08f;
+        [SerializeField, Min(0.001f)] private float damageAfter = 0.2f;
+        [SerializeField, Min(0.001f)] private float dangerDecay = 0.5f;
+        [SerializeField, Min(0)] private float firstSeenProtection = 0.3f;
         [SerializeField, Min(0)] private float damageCooldown = 1;
         [SerializeField, Min(0.001f)] private float deepThreshold = 0.03f;
         [SerializeField, Min(0.001f)] private float maxStrokeDistance = 0.15f;
@@ -33,23 +33,23 @@ namespace XunJiYiDa.Levels.Dig.XR
 
         void Awake()
         {
-            if (surfaces.Length == 3) Initialize(surfaces);
+            if (surfaces.Length == 3 || surfaces.Length == 1) Initialize(surfaces);
         }
 
         public void Initialize(DigXRBrushSurface[] zones, DigBrushSettings settings = null)
         {
             if (Rule != null) throw new InvalidOperationException("關卡已初始化，請使用 ResetChallenge。");
-            if (zones == null || zones.Length != 3) throw new ArgumentException("必須指定三個土區。", nameof(zones));
-            var grids = new DigSoilGrid[3];
-            for (int i = 0; i < 3; i++)
+            if (zones == null || (zones.Length != 3 && zones.Length != 1)) throw new ArgumentException("必須指定完整土盤。", nameof(zones));
+            var grids = zones.Length == 1 ? zones[0].CreateArtifactGrids() : new DigSoilGrid[3];
+            for (int i = 0; i < zones.Length; i++)
             {
                 if (zones[i] == null) throw new ArgumentException("土區引用不可為空。", nameof(zones));
                 for (int j = 0; j < i; j++)
                     if (zones[i] == zones[j]) throw new ArgumentException("三區不可重複。", nameof(zones));
                 zones[i].ValidateOwner(this);
-                grids[i] = zones[i].CreateGrid();
+                if (zones.Length == 3) grids[i] = zones[i].CreateGrid();
             }
-            settings = settings ?? new DigBrushSettings(removalPerMeter, fastSpeed, warningAfter,
+            settings = settings ?? new DigBrushSettings(removalPerSecond, fastSpeed, warningAfter,
                 damageAfter, dangerDecay, firstSeenProtection, damageCooldown, deepThreshold, maxStrokeDistance);
             var context = LevelSession.Current;
             if (context != null && context.LevelId != LevelId.Dig)
@@ -57,7 +57,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             sessionContext = context;
             Rule = new DigChallengeRule(grids, context != null ? context.TimeLimit : LevelCatalog.Get(LevelId.Dig).TimeLimit, settings);
             surfaces = (DigXRBrushSurface[])zones.Clone();
-            for (int i = 0; i < 3; i++) surfaces[i].Bind(this, i);
+            for (int i = 0; i < surfaces.Length; i++) surfaces[i].Bind(this, i);
         }
 
         public void BeginChallenge()
@@ -74,6 +74,12 @@ namespace XunJiYiDa.Levels.Dig.XR
             Updated?.Invoke();
         }
 
+        public void ClearBrushContact()
+        {
+            Rule?.ClearContact();
+            ClearPendingContact();
+        }
+
         /// <summary>供尚未回報結果的灰盒重設；正式重試使用 LevelSession.Retry，重新載入場景。</summary>
         public void ResetChallenge()
         {
@@ -88,6 +94,7 @@ namespace XunJiYiDa.Levels.Dig.XR
         {
             if (!isActiveAndEnabled || Rule == null || Rule.State != DigChallengeState.Playing || samples[zone].HasContact) return;
             samples[zone] = sample; tools[zone] = tool;
+            if (Rule.IsContinuousField) for (int i = 0; i < 3; i++) { samples[i] = sample; tools[i] = tool; }
         }
 
         void FixedUpdate() => AdvancePhysics(Time.fixedDeltaTime);

@@ -5,6 +5,8 @@
         "XunJiYiDa.Levels.Dig.XR",
         "TrackingNIU.Common",
         "TrackingNIU.XR",
+        "Unity.InputSystem",
+        "Unity.XR.Interaction.Toolkit",
         "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],

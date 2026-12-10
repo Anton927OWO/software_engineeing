@@ -26,6 +26,8 @@ namespace XunJiYiDa.Levels.Dig.XR
         public DigXRKnowledgeCatalog Knowledge => knowledge;
         public DigXRResult Result { get; private set; }
         public bool HasExited { get; private set; }
+        public bool IsBrushHeld => brush != null && brush.IsHeld;
+        public bool IsBrushTargeted => brush != null && brush.Interactable != null && brush.Interactable.isHovered;
         public bool CanRetry => OwnsSession && !transitioning && (Rule.State == DigChallengeState.Paused || Rule.HasEnded);
         public bool CanContinue => OwnsSession && !transitioning && Result != null && LevelSession.HasReported;
         bool OwnsSession => initialized && !HasExited && context != null && ReferenceEquals(LevelSession.Current, context);
@@ -33,6 +35,7 @@ namespace XunJiYiDa.Levels.Dig.XR
         public event Action Updated;
         public event Action<int, DigBrushFeedback> Feedback;
         public event Action ActionInvoked;
+        public void NotifyPanelAction() => ActionInvoked?.Invoke();
 
         void Start() => Initialize(controller, brush, knowledge);
 
@@ -61,6 +64,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             wired = true;
             controller.Updated += OnUpdated;
             controller.Feedback += OnFeedback;
+            brush.Released += OnBrushReleased;
             if (listenForMenu) MRCore.MenuPressed += TogglePause;
             table = TableAnchor.Current;
             if (table != null) table.Moved += OnTableMoved;
@@ -73,6 +77,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             wired = false;
             controller.Updated -= OnUpdated;
             controller.Feedback -= OnFeedback;
+            brush.Released -= OnBrushReleased;
             MRCore.MenuPressed -= TogglePause;
             if (table != null) table.Moved -= OnTableMoved;
             if (!HasExited) controller.SetPaused(true);
@@ -84,14 +89,23 @@ namespace XunJiYiDa.Levels.Dig.XR
             if (Rule.State == DigChallengeState.Playing) SetPaused(true);
         }
 
+        void OnBrushReleased(XRGrabbable _) => controller.ClearBrushContact();
+
         void OnApplicationPause(bool paused)
         {
             if (paused && initialized) SetPaused(true);
         }
 
+        void OnApplicationFocus(bool focused)
+        {
+            // 沿用2D：失去應用程式焦點時暫停，不在背景繼續倒數或累積損傷。
+            if (!focused && initialized) SetPaused(true);
+        }
+
         public bool BeginPlay()
         {
             if (!initialized || HasExited || transitioning || (context != null && !OwnsSession) || Rule.State != DigChallengeState.Ready) return false;
+            brush.GetComponent<DigXRSimulatorBrushMode>()?.FinishStartupView();
             ActionInvoked?.Invoke();
             controller.BeginChallenge();
             return true;
@@ -130,6 +144,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             RestoreTimeScale();
             ActionInvoked?.Invoke();
             SetBrushEnabled(false);
+            DigXRSimulatorBrushMode.PrepareRetry();
             LevelSession.Retry();
             return true;
         }

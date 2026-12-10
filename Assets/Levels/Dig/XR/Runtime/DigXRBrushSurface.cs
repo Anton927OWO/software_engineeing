@@ -13,12 +13,26 @@ namespace XunJiYiDa.Levels.Dig.XR
         [SerializeField, Min(0.01f)] private float depth = 0.2f;
         [SerializeField, Tooltip("依 row * columns + column 排列；留空時使用灰盒橢圓輪廓。")]
         private bool[] artifactMask = Array.Empty<bool>();
+        [SerializeField] private DigContinuousLayout continuousLayout;
+        public DigContinuousLayout Layout => continuousLayout;
+        internal DigSoilGrid[] CreateArtifactGrids() => continuousLayout.CreateGrids();
 
         DigXRController controller;
         int zone;
         BrushTool lastTool;
         object lastHolder;
         int contactVersion;
+
+        // 診斷計數僅保留於記憶體，不逐幀輸出 Console；可由測試或 Inspector ContextMenu 查閱。
+        public int ReceivedContacts { get; private set; }
+        public int AcceptedContacts { get; private set; }
+        public int HeightRejectedContacts { get; private set; }
+        public int FootprintRejectedContacts { get; private set; }
+        public double LastTipHeight { get; private set; }
+        public double LastSurfaceHeight { get; private set; }
+
+        [ContextMenu("顯示刷土接觸診斷")]
+        void ShowDiagnostics() => Debug.Log($"{name}：共用接觸={ReceivedContacts}，接受={AcceptedContacts}，高度排除={HeightRejectedContacts}，範圍排除={FootprintRejectedContacts}，刷毛高={LastTipHeight:F4}m，當地土高={LastSurfaceHeight:F4}m，格高排除={Grid?.HeightRejectedCells}，已變更格次={Grid?.ChangedCells}", this);
 
         public DigSoilGrid Grid => controller != null && controller.Rule != null ? controller.Rule.GetGrid(zone) : null;
 
@@ -65,11 +79,26 @@ namespace XunJiYiDa.Levels.Dig.XR
 
         public void OnBrush(in BrushContact contact)
         {
+            ReceivedContacts++;
             if (!isActiveAndEnabled || controller == null || contact.Tool == null || !contact.Tool.IsHeld) return;
             // 使用刷頭位置，避免 ClosestPoint 把盤外的位置夾到邊界，誤清土盤。
             // 土區和 XRLevelRoot 均需維持單位縮放，尺寸使用 width／depth 設定。
             if ((transform.lossyScale - Vector3.one).sqrMagnitude > 0.0001f) return;
             Vector3 point = transform.InverseTransformPoint(contact.Tool.Tip.position);
+            if (Grid == null) return;
+            if (Mathf.Abs(point.x) > Grid.Width / 2 || Mathf.Abs(point.z) > Grid.Depth / 2) { FootprintRejectedContacts++; return; }
+            // 共用球形 Overlap 僅作候選查詢；刷毛底部須位於淺盤作業區間。
+            // 當地土高用於深壓，不隨視覺土格下降而拒收連續筆劃。
+            if (Grid == null) return;
+            bool accepted = Grid.TryContactHeight(point.x, point.z, contact.Tool.Radius, point.y, out double height);
+            LastTipHeight = point.y; LastSurfaceHeight = height;
+            if (!accepted)
+            {
+                if (!DigSoilProfile.AcceptsTipHeight(point.y)) HeightRejectedContacts++;
+                else FootprintRejectedContacts++;
+                return;
+            }
+            AcceptedContacts++;
             if (lastTool != contact.Tool || !ReferenceEquals(lastHolder, contact.Tool.Holder))
             {
                 lastTool = contact.Tool;
@@ -77,7 +106,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 contactVersion++;
             }
             controller.RecordContact(zone, new DigBrushSample(point.x, point.z,
-                contact.Tool.Radius, Mathf.Max(0, contact.Depth), contactVersion), contact.Tool);
+                contact.Tool.Radius, Math.Max(0, height - point.y), contactVersion, point.y), contact.Tool);
         }
     }
 }
