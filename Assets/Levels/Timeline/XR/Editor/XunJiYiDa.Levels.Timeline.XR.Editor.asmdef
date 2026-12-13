@@ -1,0 +1,46 @@
+{
+    "name": "XunJiYiDa.Levels.Timeline.XR.Editor",
+    "rootNamespace": "XunJiYiDa.Levels.Timeline.XR.Editor",
+    "references": [
+        "TrackingNIU.Common",
+        "TrackingNIU.XR",
+        "TrackingNIU.XR.Editor",
+        "XunJiYiDa.Levels.Timeline.XR",
+        "Unity.TextMeshPro",
+        "Unity.XR.Interaction.Toolkit",
+        "XunJiYiDa.Levels.Shared.XR",
+        "XunJiYiDa.Levels.Shared.XR.Editor",
+        "XunJiYiDa.Levels.Timeline"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "TRACKINGNIU_XRI3",
+        "TRACKINGNIU_ARF6",
+        "TRACKINGNIU_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.interaction.toolkit",
+            "expression": "3.0.0",
+            "define": "TRACKINGNIU_XRI3"
+        },
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "6.0.0",
+            "define": "TRACKINGNIU_ARF6"
+        },
+        {
+            "name": "com.unity.xr.openxr",
+            "expression": "1.0.0",
+            "define": "TRACKINGNIU_OPENXR"
+        }
+    ],
+    "noEngineReferences": false
+}

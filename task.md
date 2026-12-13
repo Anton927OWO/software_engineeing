@@ -81,8 +81,8 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 - [ ] 12/1 晚上前合併 A0，並在群組通知大家 `git pull`
 
 ### Teatarossa
-- [ ] 百年軌跡、終章、知識列車的 MR 玩法定稿，更新 `GOD.md` 第 6 節
-- [ ] 共用面板 API 寫在 `Levels/Shared/XR/README.md`，12/1 前讓大家知道怎麼呼叫
+- [x] 百年軌跡、終章、知識列車的 MR 玩法定稿，更新 `GOD.md` 第 6 節
+- [~] 共用面板 API 已寫在 `Assets/Levels/Shared/XR/README.md`，待 PR 同步給組員
 
 ### Juelang0305
 - [ ] 考古小隊、地層解碼的 MR 玩法定稿，更新 `GOD.md` 第 6 節
@@ -111,8 +111,8 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 - **完成條件**：序章灰盒可以抓書、放錯彈回並震動、放對通關
 
 ### Teatarossa
-- [ ] **B0** `Levels/Shared/XR`：`XRIntroPanel`、`XRHud`、`XRPausePanel`、`XRResultPanel`
-- [ ] 百年軌跡灰盒：卡片插入時間軸插槽，接上原版規則
+- [x] **B0** `Levels/Shared/XR`：`XRIntroPanel`、`XRHud`、`XRPausePanel`、`XRResultPanel`
+- [x] 百年軌跡灰盒：卡片插入時間軸插槽，接上原版規則
 - **完成條件**：B0 可以直接拖進其他關的場景使用
 
 ### Juelang0305
@@ -134,9 +134,9 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 - [ ] 每天合併大家的 PR；12/9 從 Boot 在頭盔上完整跑一輪，問題開成 issue 指派
 
 ### Teatarossa
-- [ ] 百年軌跡接上 `LevelSession` 與共用面板
-- [ ] 終章灰盒：在桌上翻牌、配對成功的文物立起來；接上 `LevelSession`
-- [ ] 開始知識列車灰盒（P1）
+- [x] 百年軌跡接上 `LevelSession` 與共用面板
+- [x] 終章灰盒：在桌上翻牌、配對成功的文物立起來；接上 `LevelSession`
+- [x] 開始知識列車灰盒（P1）
 
 ### Juelang0305
 - [ ] 考古小隊：損傷判定、震動警告、知識卡，接上 `LevelSession` 與共用面板
@@ -150,7 +150,7 @@ A0 合併前（11/30–12/1），其他人**不要自己裝套件**，先做不�
 
 ## 12/10（四）– 12/11（五）：P1 關卡＋換正式素材
 
-- [ ] 知識列車可以從頭玩到結算（Teatarossa）
+- [x] 知識列車可以從頭玩到結算（Teatarossa）
 - [ ] 地層解碼可以從頭玩到結算（Juelang0305）
 - [~] 自動偵測真實桌面，偵測不到時退回虛擬檯面（Anton927OWO，P1，`TableDetector`，需實機測試）
 - [ ] 道具模型：書、書箱、刷子、卡片、柵欄、鹿（Chun，P1）
