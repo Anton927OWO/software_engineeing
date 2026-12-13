@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Deer Coat
-    second: {fileID: 2100000, guid: 7ab79ec284bd55529e19767c09c13ce0, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Fawn Markings
-    second: {fileID: 2100000, guid: de070159379259359dc5449eddc41580, type: 2}
+      name: NaturalSurfaces
+    second: {fileID: 2100000, guid: 275d7edd2e7b5a63912c884f7d74f548, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

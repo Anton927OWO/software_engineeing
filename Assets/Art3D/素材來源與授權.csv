@@ -1,16 +1,16 @@
 檔案,名稱,來源,使用授權,備註
-Artifacts/AgateBead.fbx,瑪瑙珠,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Artifacts/GoldFoil.fbx,金箔片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Artifacts/GoldenCarp.fbx,金鯉魚,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Artifacts/PotteryJar.fbx,幾何印紋陶罐,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Artifacts/WoodenDisc.fbx,木質圓形雕板,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Artifacts/WoodenSpade.fbx,木鏟,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/Book.fbx,書,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/BookBox.fbx,書箱,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/Brush.fbx,刷子,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/Card.fbx,卡片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/Resources/Art3D/Deer.fbx,鹿,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
-Props/Resources/Art3D/Fence.fbx,柵欄,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,示意模型，非考古測量或展品掃描
+Artifacts/AgateBead.fbx,瑪瑙珠,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Artifacts/GoldFoil.fbx,金箔片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Artifacts/GoldenCarp.fbx,金鯉魚,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Artifacts/PotteryJar.fbx,幾何印紋陶罐,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Artifacts/WoodenDisc.fbx,木質圓形雕板,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Artifacts/WoodenSpade.fbx,木鏟,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/Book.fbx,書,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/BookBox.fbx,書箱,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/Brush.fbx,刷子,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/Card.fbx,卡片,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/Resources/Art3D/Deer.fbx,鹿,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
+Props/Resources/Art3D/Fence.fbx,柵欄,OpenAI Codex 以 Blender 程序建模,本專案原創素材，無第三方模型或貼圖,原創桌上比例模型，使用 NaturalSurfaces 材質
 Materials/MuseumGold.mat,Museum Gold,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
 Materials/AgedGold.mat,Aged Gold,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
 Materials/Walnut.mat,Walnut,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
@@ -23,3 +23,10 @@ Materials/Ivory.mat,Ivory,OpenAI Codex 建立 Unity URP Lit 材質,本專案原�
 Materials/ArchiveTeal.mat,Archive Teal,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
 Materials/DeerCoat.mat,Deer Coat,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
 Materials/FawnMarkings.mat,Fawn Markings,OpenAI Codex 建立 Unity URP Lit 材質,本專案原創素材，無第三方貼圖,純色材質
+Props/Resources/Art3D/RiverStone.fbx,溪石,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材
+Props/SoilMound.fbx,土堆,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材
+Props/Locomotive.fbx,蒸汽機車,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材
+Props/StrataSection.fbx,地層斷面,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材
+Materials/NaturalSurfaces.mat,共用表面材質,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,刷子僅依照片觀察外形，未使用商品照片或商標
+Materials/SurfaceColor.png,表面色彩圖集,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材
+Materials/SurfaceFinish.png,金屬度與平滑度圖集,本專案程序建模或程序繪製,本專案原創素材，無第三方貼圖,桌上比例 MR 素材

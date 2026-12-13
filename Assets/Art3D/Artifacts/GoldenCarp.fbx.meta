@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Museum Gold
-    second: {fileID: 2100000, guid: 5083343583255200933165ffeac6b580, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Aged Gold
-    second: {fileID: 2100000, guid: 6c6b4e8ad3495a2b86dee2d1b1554486, type: 2}
+      name: NaturalSurfaces
+    second: {fileID: 2100000, guid: 275d7edd2e7b5a63912c884f7d74f548, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

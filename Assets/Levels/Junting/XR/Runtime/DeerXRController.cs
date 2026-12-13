@@ -72,6 +72,7 @@ namespace XunJiYiDa.Levels.Junting.XR
             }
 
             board.released = true;
+            sandbox.SetControls(false);
             clock = 0f;
             message = "鹿群出發了。";
         }
@@ -81,8 +82,6 @@ namespace XunJiYiDa.Levels.Junting.XR
             if (!board.released)
                 return;
 
-            if (clock == 0f)
-                sandbox.SetControls(false);
             clock += seconds;
             while (clock >= StepSeconds)
             {

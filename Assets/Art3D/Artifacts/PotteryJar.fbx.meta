@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Terracotta
-    second: {fileID: 2100000, guid: 2553bbc904f55bf4844a295fafe2500b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Dark Incision
-    second: {fileID: 2100000, guid: 97a67e098ae857f8a710d1e0fa6441c0, type: 2}
+      name: NaturalSurfaces
+    second: {fileID: 2100000, guid: 275d7edd2e7b5a63912c884f7d74f548, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

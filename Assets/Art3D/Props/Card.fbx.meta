@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Ivory
-    second: {fileID: 2100000, guid: ac2488e94b2c55c797f1255ee2207fda, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Archive Teal
-    second: {fileID: 2100000, guid: fa706289aa035251a5c5d6959e14617d, type: 2}
+      name: NaturalSurfaces
+    second: {fileID: 2100000, guid: 275d7edd2e7b5a63912c884f7d74f548, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

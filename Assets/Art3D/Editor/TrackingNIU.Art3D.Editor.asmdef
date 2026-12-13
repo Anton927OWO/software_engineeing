@@ -1,0 +1,38 @@
+{
+    "name": "TrackingNIU.Art3D.Editor",
+    "rootNamespace": "TrackingNIU.Art3D.Editor",
+    "references": [
+        "TrackingNIU.XR"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "TRACKINGNIU_XRI3",
+        "TRACKINGNIU_ARF6",
+        "TRACKINGNIU_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.interaction.toolkit",
+            "expression": "3.0.0",
+            "define": "TRACKINGNIU_XRI3"
+        },
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "6.0.0",
+            "define": "TRACKINGNIU_ARF6"
+        },
+        {
+            "name": "com.unity.xr.openxr",
+            "expression": "1.0.0",
+            "define": "TRACKINGNIU_OPENXR"
+        }
+    ],
+    "noEngineReferences": false
+}

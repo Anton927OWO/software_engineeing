@@ -36,6 +36,7 @@ namespace XunJiYiDa.Levels.Junting.XR
             amber = Tint("#DCA145");
 
             Box("沙盤", new Vector3(0f, 0.008f, BoardDepthOffset), new Vector3(0.75f, 0.016f, 0.325f), trim);
+            var stoneModel = Resources.Load<GameObject>("Art3D/RiverStone");
             for (var y = 0; y < DeerBoard.Height; y++)
             for (var x = 0; x < DeerBoard.Width; x++)
             {
@@ -44,8 +45,13 @@ namespace XunJiYiDa.Levels.Junting.XR
                 var tile = isMarsh ? marsh : (x + y) % 2 == 0 ? grass : field;
                 Box($"地形_{x}_{y}", position - Vector3.up * 0.002f, new Vector3(0.058f, 0.004f, 0.058f), tile);
                 if (board.Rock(x, y))
-                    Box("石頭", position + Vector3.up * 0.011f, new Vector3(0.031f, 0.022f, 0.033f), rock)
-                        .transform.localRotation = Quaternion.Euler(0f, 27f, 0f);
+                {
+                    var stone = new GameObject("溪石").transform;
+                    stone.SetParent(transform, false);
+                    stone.localPosition = position;
+                    stone.localRotation = Quaternion.Euler(0f, 37f * x + 17f * y, 0f);
+                    AddModel(stoneModel, stone, new Vector3(.033f, .022f, .031f), rock);
+                }
                 if (x == 0 && y == board.map.startRow)
                     Box("鹿群入口", position + Vector3.up * 0.001f, new Vector3(0.044f, 0.002f, 0.024f), amber);
             }
@@ -128,7 +134,7 @@ namespace XunJiYiDa.Levels.Junting.XR
         public void CapturePositions()
         {
             for (var i = 0; i < deer.Length; i++)
-                previous[i] = CellPosition(board.deer[i].x, board.deer[i].y);
+                previous[i] = AnimalPosition(i);
         }
 
         public void DrawDeer(float fraction)
@@ -138,14 +144,16 @@ namespace XunJiYiDa.Levels.Junting.XR
                 var animal = board.deer[i];
                 var item = deer[i];
                 item.gameObject.SetActive(animal.spawned && !animal.escaped);
-                item.localPosition = Vector3.Lerp(previous[i], CellPosition(animal.x, animal.y), fraction);
+                item.localPosition = Vector3.Lerp(previous[i], AnimalPosition(i), fraction);
                 item.localRotation = Quaternion.Euler(0f, animal.dir * 90f, 0f);
-                if (animal.arrived)
-                {
-                    var offset = (i - 1) * 0.014f;
-                    item.localPosition += Vector3.right * (offset * fraction);
-                }
             }
+        }
+
+        private Vector3 AnimalPosition(int index)
+        {
+            var animal = board.deer[index];
+            var cell = CellPosition(animal.x, animal.y);
+            return animal.arrived ? cell + Vector3.right * ((index - 1) * .014f) : cell;
         }
 
         private static Vector3 CellPosition(int x, int y) => new Vector3(
