@@ -51,11 +51,13 @@ namespace XunJiYiDa.Levels.Dig.XR
                 double soil = grid.GetSoil(i);
                 if (soil == lastSoil[i]) continue;
                 lastSoil[i] = soil;
-                WriteCell(vertices, grid, i, (float)soil);
                 changed = true;
             }
             if (!changed) return;
+            // 鄰格的土量變動也會改變邊緣斜面；只更新渲染網格。
+            for (int i = 0; i < grid.CellCount; i++) WriteCell(vertices, grid, i, (float)grid.GetSoil(i));
             mesh.vertices = vertices;
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
         }
 
@@ -91,6 +93,20 @@ namespace XunJiYiDa.Levels.Dig.XR
             return result;
         }
 
+        /// <summary>僅柔化土面落差，文物輪廓上方維持原覆土高度與露出閘。</summary>
+        public static float CornerHeight(DigSoilGrid grid, int index, int corner)
+        {
+            float top = (float)grid.SurfaceHeight(index);
+            if (grid.CoversArtifact(index)) return top;
+            int x = index % grid.Columns, z = index / grid.Columns;
+            int nx = x + (corner < 2 ? -1 : 1);
+            int nz = z + (corner == 0 || corner == 3 ? -1 : 1);
+            float low = top;
+            if (nx >= 0 && nx < grid.Columns) low = Mathf.Min(low, (float)grid.SurfaceHeight(z * grid.Columns + nx));
+            if (nz >= 0 && nz < grid.Rows) low = Mathf.Min(low, (float)grid.SurfaceHeight(nz * grid.Columns + x));
+            return top - Mathf.Min(.004f, (top - low) * .35f);
+        }
+
         static void WriteCell(Vector3[] points, DigSoilGrid grid, int index, float soil)
         {
             float width = (float)grid.Width / grid.Columns, depth = (float)grid.Depth / grid.Rows;
@@ -101,7 +117,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 // 清空格子收合成零面積，留下真正可見的缺口。
                 // 與 2D 的 20% 露出閘一致；避免視覺已看見、規則卻仍算覆土。
                 var unit = soil <= .2f + 1e-6f ? Vector3.zero : Top[i];
-                float top = (float)grid.SurfaceHeight(index);
+                float top = CornerHeight(grid, index, i);
                 points[index * 4 + i] = new Vector3(x + unit.x * width,
                     (float)DigSoilProfile.Bottom + unit.y * (top - (float)DigSoilProfile.Bottom), z + unit.z * depth);
             }

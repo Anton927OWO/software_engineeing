@@ -103,7 +103,10 @@ namespace XunJiYiDa.Levels.Dig.XR
             }
             // 沿用模擬器平移鏈發出追蹤事件，再由XRI移動刷子；不直接寫Transform或規則。
             // SDK會再乘速度與deltaTime，所以在此將滑鼠像素距離換成輸入幅度。
-            var delta = sim.mouseRotationDeltaInput.ReadValue() * mouseMetresPerPixel;
+            // 原2D CanvasScaler：1920×1080、MatchWidthOrHeight=0.5。
+            // SoilBrush先除Canvas.scaleFactor再計算速度；此處等比換算，避免QHD把速度放大。
+            float canvasScale = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1920f * Mathf.Max(1, Screen.height) / 1080f);
+            var delta = sim.mouseRotationDeltaInput.ReadValue() * (mouseMetresPerPixel / Mathf.Max(.01f, canvasScale));
             float distancePerFrame = .25f * Mathf.Max(.0001f, Time.deltaTime);
             brushX.manualValue = previousBrushX.ReadValue() + delta.x / distancePerFrame;
             brushZ.manualValue = previousBrushZ.ReadValue() + delta.y / distancePerFrame;
