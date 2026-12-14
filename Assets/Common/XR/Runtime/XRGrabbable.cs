@@ -24,6 +24,7 @@ namespace TrackingNIU.XR
         [SerializeField, Min(0.01f)] float moveDuration = 0.25f;
 
         XRGrabInteractable _grab;
+        Rigidbody _body;
         Transform _homeParent;
         Vector3 _homeLocalPosition;
         Quaternion _homeLocalRotation;
@@ -53,6 +54,7 @@ namespace TrackingNIU.XR
         void Awake()
         {
             _grab = GetComponent<XRGrabInteractable>();
+            _body = GetComponent<Rigidbody>();
             RecordHome();
         }
 
@@ -127,13 +129,17 @@ namespace TrackingNIU.XR
             if (args.interactorObject is XRSocketInteractor)
                 return;
             StopMove();
+            SetHeldInterpolation(true);
             LastHolder = args.interactorObject;
             Grabbed?.Invoke(this);
         }
 
         void OnSelectExited(SelectExitEventArgs args)
         {
-            if (IsLocked || args.interactorObject is XRSocketInteractor)
+            if (args.interactorObject is XRSocketInteractor)
+                return;
+            SetHeldInterpolation(false);
+            if (IsLocked)
                 return;
             Released?.Invoke(this);
             if (returnHomeOnRelease && isActiveAndEnabled)
@@ -168,6 +174,16 @@ namespace TrackingNIU.XR
             if (_moving != null)
                 StopCoroutine(_moving);
             _moving = null;
+        }
+
+        /// <summary>
+        /// Kinematic 抓取只在物理更新（50Hz）時移動，頭盔是 72Hz，拿在手上不插值會一頓一頓。
+        /// 只在手上時插值：放開後關卡、桌面或回原位會直接改 Transform，插值會把那些移動蓋掉。
+        /// </summary>
+        void SetHeldInterpolation(bool held)
+        {
+            if (_body != null)
+                _body.interpolation = held ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
         }
 
         IEnumerator MoveRoutine(Pose target, Action done)
