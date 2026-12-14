@@ -13,6 +13,7 @@ namespace XunJiYiDa.Levels.Strata.XR
         [SerializeField] private int artifactIndex = -1;
         [SerializeField] private GameObject completedIndicator;
         [SerializeField] private GameObject nameIndicator;
+        [SerializeField] private Transform captionAnchor;
         XRGrabbable item;
         XRBaseInputInteractor holder;
         XRBaseInputInteractor.InputTriggerType previous;
@@ -49,6 +50,10 @@ namespace XunJiYiDa.Levels.Strata.XR
         }
         void LateUpdate()
         {
+            if (captionAnchor != null) captionAnchor.gameObject.SetActive(item != null && !item.IsHeld);
+            var head = MRCore.Instance != null ? MRCore.Instance.Head : null;
+            if (captionAnchor != null && head != null && (captionAnchor.position - head.position).sqrMagnitude > .0001f)
+                captionAnchor.rotation = Quaternion.LookRotation(captionAnchor.position - head.position, Vector3.up);
             if (completedIndicator != null)
             {
                 bool done = controller != null && controller.Rule != null && artifactIndex >= 0 && controller.Rule.IsPlaced(artifactIndex);

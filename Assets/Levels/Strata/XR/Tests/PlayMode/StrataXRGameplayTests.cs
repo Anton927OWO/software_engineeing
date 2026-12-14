@@ -71,16 +71,16 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
         {
             Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Ready)); Assert.IsTrue(LevelSession.Current.IsTestRun); Assert.IsTrue(MRCore.Instance.IsSimulated);
             Assert.IsTrue(c.Artifacts.All(a=>!a.Interactable.enabled)); Assert.IsTrue(Music().isPlaying); Fits();
-            Click("開始解碼"); yield return null; Assert.IsTrue(Music().isPlaying);
+            Click("開始挑戰"); yield return null; Assert.IsTrue(Music().isPlaying);
             Click("暫停"); yield return null; double time=c.Rule.RemainingTime; float scaled=Time.time;
             yield return new WaitForSecondsRealtime(.15f);
             Assert.That(c.Rule.RemainingTime,Is.EqualTo(time)); Assert.That(Time.time,Is.EqualTo(scaled)); Assert.That(Time.timeScale,Is.Zero);
             Assert.IsFalse(Music().isPlaying); Assert.IsTrue(c.Layers.All(s=>!s.Socket.enabled)); Fits();
-            Click("繼續解碼"); yield return null; Assert.That(Time.timeScale,Is.EqualTo(1)); Assert.IsTrue(Music().isPlaying); Assert.IsTrue(c.Artifacts.All(a=>a.Interactable.enabled));
+            Click("繼續遊戲"); yield return null; Assert.That(Time.timeScale,Is.EqualTo(1)); Assert.IsTrue(Music().isPlaying); Assert.IsTrue(c.Artifacts.All(a=>a.Interactable.enabled));
         }
         [UnityTest] public IEnumerator SuccessUsesRealCommonSocketsKnowledgeAndSharedScoreThenContinuesOnce()
         {
-            Click("開始解碼"); yield return null; yield return Complete();
+            Click("開始挑戰"); yield return null; yield return Complete();
             Assert.IsTrue(LevelSession.HasReported); Assert.That(c.Result.Score.Total,Is.EqualTo(LevelSession.Score.Total));
             Assert.That(c.Result.Score.ClearBonus,Is.EqualTo(1000)); Assert.That(c.Result.Reward,Is.EqualTo(ArtifactId.PotteryJar)); Fits();
             for(int card=0;card<3;card++)
