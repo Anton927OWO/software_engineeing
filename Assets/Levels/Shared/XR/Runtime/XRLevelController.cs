@@ -39,7 +39,11 @@ namespace XunJiYiDa.Levels.Shared.XR
             Attempt.StateChanged += OnStateChanged;
             Attempt.Completed += Report;
             MRCore.MenuPressed += TogglePause;
-            ui.ShowIntro(context, () => Attempt.Begin(), Instructions);
+            ui.ShowIntro(context, () =>
+            {
+                XRLevelRoot.ShowCurrentContent();
+                Attempt.Begin();
+            }, Instructions);
         }
 
         protected void OnDestroy()

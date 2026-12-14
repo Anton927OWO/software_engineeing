@@ -76,6 +76,7 @@ namespace XunJiYiDa.Levels.Prologue.XR
             if (_playing || _finished)
                 return;
             _playing = true;
+            XRLevelRoot.ShowCurrentContent();
             Play(clickClip);
             foreach (var info in books)
                 info.book.SetGrabEnabled(true);

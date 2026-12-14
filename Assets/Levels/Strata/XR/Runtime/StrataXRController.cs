@@ -188,6 +188,7 @@ namespace XunJiYiDa.Levels.Strata.XR
         {
             if (!initialized || !isActiveAndEnabled || HasExited || transitioning || (context != null && !OwnsSession)) return false;
             if (!Rule.Begin()) return false;
+            XRLevelRoot.ShowCurrentContent();
             GetComponent<StrataXRSimulatorControls>()?.FinishStartup();
             lastTick = Time.unscaledTimeAsDouble; ActionInvoked?.Invoke(); Publish(); return true;
         }

@@ -31,6 +31,8 @@ namespace TrackingNIU.XR
         [SerializeField] float maxHeight = 1.0f;
 
         bool _placed;
+        bool _hiddenByLevel;
+        bool _handleWasActive = true;
 
         public static TableAnchor Current { get; private set; }
 
@@ -92,7 +94,20 @@ namespace TrackingNIU.XR
         public void UseVirtualTable()
         {
             IsRealTable = false;
-            SetRenderersVisible(true);
+            SetRenderersVisible(!_hiddenByLevel);
+        }
+
+        /// <summary>
+        /// 關卡介紹期間暫時隱藏虛擬檯面與移動把手，按「開始」後恢復。由 XRLevelRoot 呼叫。
+        /// </summary>
+        public void SetHiddenByLevel(bool hidden)
+        {
+            if (hidden && !_hiddenByLevel)
+                _handleWasActive = moveHandle != null && moveHandle.activeSelf;
+            _hiddenByLevel = hidden;
+            SetRenderersVisible(!hidden && !IsRealTable);
+            if (moveHandle != null)
+                moveHandle.SetActive(!hidden && _handleWasActive);
         }
 
         public void SetHandleVisible(bool visible)

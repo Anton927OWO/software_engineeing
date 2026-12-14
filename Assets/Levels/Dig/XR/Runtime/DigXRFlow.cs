@@ -105,6 +105,7 @@ namespace XunJiYiDa.Levels.Dig.XR
         public bool BeginPlay()
         {
             if (!initialized || HasExited || transitioning || (context != null && !OwnsSession) || Rule.State != DigChallengeState.Ready) return false;
+            XRLevelRoot.ShowCurrentContent();
             brush.GetComponent<DigXRSimulatorBrushMode>()?.FinishStartupView();
             ActionInvoked?.Invoke();
             controller.BeginChallenge();
