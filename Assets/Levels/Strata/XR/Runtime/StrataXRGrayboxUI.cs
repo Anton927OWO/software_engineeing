@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TrackingNIU.XR;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,7 @@ namespace XunJiYiDa.Levels.Strata.XR
         bool hudPlaced;
         Vector3 hudCenter;
         Quaternion hudRotation;
-        RectTransform pauseButton;
+        readonly List<RectTransform> actionButtons = new List<RectTransform>();
         WorldPanel panel;
         StrataPhase? shown, placedMenu;
         bool auxiliary, layerHint, correctNotice;
@@ -46,13 +47,14 @@ namespace XunJiYiDa.Levels.Strata.XR
         void LateUpdate()
         {
             if (panel == null || controller.Rule == null) return;
-            if (controller.Rule.Phase == StrataPhase.Observation && pauseButton != null)
+            if (actionButtons.Count == 3 && actionButtons[2] != null)
             {
-                var row = (RectTransform)pauseButton.parent;
+                var lastButton = actionButtons[2];
+                var row = (RectTransform)lastButton.parent;
                 LayoutRebuilder.ForceRebuildLayoutImmediate(row);
-                var position = pauseButton.anchoredPosition;
+                var position = lastButton.anchoredPosition;
                 position.x = row.rect.width * .5f;
-                pauseButton.anchoredPosition = position;
+                lastButton.anchoredPosition = position;
             }
             var phase = controller.Rule.Phase;
             bool layers = phase == StrataPhase.Layers;
@@ -104,21 +106,32 @@ namespace XunJiYiDa.Levels.Strata.XR
         {
             if (illustration != null) illustration.Show(null);
             if (title == lastTitle && body == lastBody) return;
-            lastTitle = title; lastBody = body; panel.SetText(title, body);
+            lastTitle = title; lastBody = body;
+            // 沿用2D的森林綠標題、木褐內文與米色底；僅作用於本關面板實例。
+            bool pattern = controller.Rule != null && (controller.Rule.Phase == StrataPhase.Patterns || controller.Rule.Phase == StrataPhase.PatternReveal);
+            string heading = pattern
+                ? "<mark=#315D46><color=#FFF4D8><b>" + title + "</b></color></mark>"
+                : "<color=#203D32><b>" + title + "</b></color>";
+            panel.SetText(heading, "<color=#59412E>" + body + "</color>");
         }
         void Action(string label, Action callback)
         {
             var button = panel.AddButton(label, callback);
-            if (label == "暫停") pauseButton = (RectTransform)button.transform;
+            actionButtons.Add((RectTransform)button.transform);
+        }
+        void ClearActions()
+        {
+            actionButtons.Clear();
+            panel.ClearButtons();
         }
         void Navigate(string label, Action callback) => Action(label, () => { controller.NotifyPanelAction(); callback(); });
         public void ShowKnowledge(int index)
         {
             if (panel == null || controller.Result == null || !controller.Result.Cleared || controller.HasExited || index < 0 || index >= 3) return;
             var card = controller.Content.Card(index);
-            auxiliary = true; panel.ClearButtons();
+            auxiliary = true; ClearActions();
             string body = card.Body;
-            if (index == 2 && !string.IsNullOrEmpty(controller.Content.PatternNotice) && !body.Contains(controller.Content.PatternNotice)) body += "\n" + controller.Content.PatternNotice;
+            if (index == 2 && !string.IsNullOrEmpty(controller.Content.PatternNotice) && !body.Contains(controller.Content.PatternNotice)) body += "\n紋樣僅供教學示意，非官方文物照片或特定文物的精確復刻，亦非文化歸屬依據。";
             Text($"{card.Title}｜{index + 1}/3", body);
             if (illustration != null) illustration.Show(card.Image);
             if (index > 0) Navigate("上一頁", () => ShowKnowledge(index - 1));
@@ -131,43 +144,43 @@ namespace XunJiYiDa.Levels.Strata.XR
             if (panel == null || controller.Rule == null) return;
             var r = controller.Rule;
             if (controller.HasExited)
-            { panel.ClearButtons(); Text(controller.Result.IsTestRun ? "單關測試結束" : "返回地圖", "本關已完成。\n單關測試可停止 Play 後重新開始。"); return; }
+            { ClearActions(); Text(controller.Result.IsTestRun ? "單關測試結束" : "返回地圖", controller.Result.IsTestRun ? "測試已結束，可停止 Play。" : "本關已結束，返回地圖。"); return; }
             if (auxiliary) return;
             if (shown != r.Phase)
             {
-                shown = r.Phase; panel.ClearButtons();
+                shown = r.Phase; ClearActions();
                 if (r.Phase != StrataPhase.Layers) layerHint = false;
-                if (r.Phase == StrataPhase.Ready) Action("開始解碼", () => controller.BeginPlay());
+                if (r.Phase == StrataPhase.Ready) Action("開始挑戰", () => controller.BeginPlay());
                 else if (r.Phase == StrataPhase.Succeeded) { ShowKnowledge(0); return; }
                 else if (r.Phase == StrataPhase.Paused)
-                { Action("繼續解碼", () => controller.SetPaused(false)); Action("重試", () => controller.Retry()); Action("離開本關", () => controller.AbandonAndContinue()); }
+                { Action("繼續遊戲", () => controller.SetPaused(false)); Action("再試一次", () => controller.Retry()); Action("離開本關", () => controller.AbandonAndContinue()); }
                 else if (r.HasEnded)
                 { Action("再試一次", () => controller.Retry()); Action("繼續", () => controller.Continue()); }
                 else
                 {
                     if (r.Phase == StrataPhase.Observation)
-                    { Action("缺乏明顯人類活動痕跡", () => controller.AnswerObservation(true)); Action("絕對不可能有文物", () => controller.AnswerObservation(false)); }
+                    { Action("缺乏明顯的人類活動痕跡", () => controller.AnswerObservation(true)); Action("絕對不可能有文物", () => controller.AnswerObservation(false)); }
                     if (r.Phase == StrataPhase.Layers) Navigate(layerHint ? "收起提示" : "地層提示", ToggleHint);
                     Action("暫停", () => controller.SetPaused(true));
                 }
             }
-            string status = $"剩餘 {Math.Ceiling(r.RemainingTime)} 秒　失誤 {r.Mistakes}";
-            string title = notice.Length > 0 ? "<b><color=" + (correctNotice ? "#18364B" : "#A4372E") + ">" + notice + "</color></b>" : "地層解碼";
+            string status = $"<b><color=#203D32>剩餘 {Math.Ceiling(r.RemainingTime)} 秒</color></b>　失誤 {r.Mistakes}";
+            string title = notice.Length > 0 ? "<b><color=" + (correctNotice ? "#315D46" : "#A4372E") + ">" + notice + "</color></b>" : "地層解碼";
             if (r.Phase == StrataPhase.Ready)
-                Text("地層解碼", $"{Math.Ceiling(r.RemainingTime)} 秒內完成地層與紋飾解碼。\n側邊握把按一下拿起，再按一下放下。\n先將三件文物歸層，再回答生土層觀察題。\n接著配對三種紋飾；左手選單可暫停。");
-            else if (r.Phase == StrataPhase.Paused) Text("解碼暫停", "挑戰已暫停，時間不會減少。\n按「繼續解碼」，再拿起物件繼續挑戰。\n離開本關會以未通關結果繼續旅程。");
+                Text("地層解碼", $"將文物放入對應地層，完成觀察題。\n再依名稱與提示，配對三種紋飾。\n兩階段共用 {Math.Ceiling(r.RemainingTime)} 秒，放錯會記錄失誤。\n握把按一下拿起，再按一下放下。");
+            else if (r.Phase == StrataPhase.Paused) Text("遊戲暫停", "準備好後，繼續挑戰吧！\n離開本關將以未通關結束。");
             else if (r.HasEnded)
-                Text(r.Phase == StrataPhase.TimedOut ? "時間到，解碼未完成" : "本關已結束", $"文物歸層 {r.LayerCount}/3　紋飾配對 {r.PatternCount}/3\n失誤 {r.Mistakes}\n可以再試一次，或繼續旅程。\n成績將於最後統一結算。");
+                Text(r.Phase == StrataPhase.TimedOut ? "時間到" : "本關已結束", $"文物歸層 {r.LayerCount}/3　紋飾配對 {r.PatternCount}/3\n失誤 {r.Mistakes}\n再挑戰一次，或繼續旅程。");
             else if (r.Phase == StrataPhase.Layers)
             {
                 string body = status;
                 if (layerHint)
                     for (int i = 0; i < 3; i++) body += "\n" + controller.Content.Card(i).Title + " → " + new[] { "表土層", "堆積土層", "舊社文化層" }[i];
-                Text(layerHint ? "地層提示｜倒數繼續" : title + "｜文物歸位", body);
+                Text(layerHint ? "地層提示" : notice.Length > 0 ? title : "文物歸層", body);
             }
-            else if (r.Phase == StrataPhase.Observation) Text(title + "｜生土層觀察", status + "\n生土層未發現文物，可能代表什麼？\n請選擇下方的觀察解釋。");
-            else if (r.Phase == StrataPhase.PatternReveal) Text("配對正確｜觀察完成紋樣", status + $"\n紋飾配對 {r.PatternCount}/3\n{controller.Content.PatternName(r.LastPattern)}\n稍後自動進入下一題，倒數繼續。");
-            else Text(title + "｜紋飾配對", status + $"\n題目 {r.PatternCount + 1}/3：{controller.Content.PatternName(r.Question)}\n{controller.Content.Hint(r.Question)}\n拿起符合的紋飾片，放到配對槽。");
+            else if (r.Phase == StrataPhase.Observation) Text(notice.Length > 0 ? title : "生土層觀察", status + "\n生土層未發現文物，可能代表什麼？");
+            else if (r.Phase == StrataPhase.PatternReveal) Text(controller.Content.PatternName(r.LastPattern) + "｜配對正確", status + $"\n完成 {r.PatternCount}/3\n接著觀察下一題。");
+            else Text(controller.Content.PatternName(r.Question), status + $"\n題目 {r.PatternCount + 1}/3\n<b><color=#785538>{controller.Content.Hint(r.Question)}</color></b>\n" + (notice.Length > 0 ? title : "將相同紋飾放入配對槽。"));
         }
     }
 }

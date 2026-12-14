@@ -74,3 +74,11 @@ Auto Fit 依 Renderer 邊界等比例縮放並底部置中；Model Rotation、Of
 - 已同步 GOD.md 中自己的 Strata 定稿段落。共用程式、Build Settings、原版 2D 與其他關卡均不納入功能變更；既存的 NIU 字型與 `.vscode` 本機變更另行保留。
 - 本次測試結果保存於忽略的 `Logs/StrataResume20261208/`，包含 EditMode 與 PlayMode JSON；避免依賴 Unity 啟動時可能清除的 Temp。人工模擬器、Quest 3、正式模型／共用面板與 Boot 完整流程驗收仍待後續進行。
 - Console 中的 Report 前禁止 Exit 訊息來自已通過的共用負向測試。其餘回歸警告包括既有測試的加載場景名稱、Editor 備援 SceneLoader、模擬器缺少 AR 子系統／震動能力、Editor 帳號與套件連線逾時，以及 Train 缺字／Finale 字型匯入警告；未發現 Strata 缺少資產引用或文字缺字警告，亦未擅自修改相關共用設定或其他關卡。這些日誌已另存，不宣稱 Console 完全沒有警告。
+
+## 12/14：原圖衍生3D模型與共用素材套用
+
+三件操作文物已替換為真正的Mesh Prefab：磚瓦殘片、穿孔雙色玻璃珠、印紋陶片。原版圖片作表面紋理／色彩參考，未改原始圖片；不再以SpriteRenderer平面圖作操作文物。完整建模方式、面數及限制見 GeneratedModels/README.md。Chun的地層斷面、卡片底板使用原始Art3D引用，三張紋飾及完成紋樣都有3D底板並保留原紋飾網格、UV與材質。
+
+兩關新增模型都不含碰撞或遊戲腳本。既有碰撞、剛體及非模型腳本序列化設定比對未變；Dig刷毛對位誤差約3e-8公尺。兩關編譯與基本PlayMode載入確認0 Error；不是完整自動測試或人工通關驗證。Quest外觀／辨識度／手感待人工確認，不宣稱單張照片可精確還原背面。
+
+本機保持feature/xr-strata；Dig成果另存具名stash「Dig completed 3D models and Chun assets application」，切至feature/xr-dig後才可套回，避免兩關未提交成果混在一起。未Commit、Push或Merge。原有共用字型與.vscode變更保留；Art3D副本來自組員分支，組長整合時須保留原GUID與LFS依賴。

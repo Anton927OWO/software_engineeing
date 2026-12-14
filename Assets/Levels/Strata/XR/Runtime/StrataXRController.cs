@@ -168,7 +168,7 @@ namespace XunJiYiDa.Levels.Strata.XR
             if (item == null || !attempts.TryGetValue(item, out int current) || current != attempt ||
                 handled.Contains(item) || item.IsHeld || item.IsLocked || !InputReady(phase)) yield break;
             handled.Add(item);
-            Respond(Rule.DropOutside(), item, "尚未放進放置區，請對準框內再放下。"); Publish();
+            Respond(Rule.DropOutside(), item, "未放入框內，請再試一次。"); Publish();
         }
         void Respond(StrataAnswer answer, XRGrabbable item, string message = null)
         {
@@ -178,7 +178,7 @@ namespace XunJiYiDa.Levels.Strata.XR
                 : item == null && Rule.Phase == StrataPhase.Observation ? 4f
                 : Rule.Phase == StrataPhase.PatternReveal ? .9f : 1.5f;
             FeedbackMessage = message ?? (answer == StrataAnswer.Wrong
-                ? artifact >= 0 ? "地層不正確，請再試一次。" : "答錯了，請再試一次。"
+                ? artifact >= 0 ? "地層不符，請再試一次。" : "答錯了，請再試一次。"
                 : artifact >= 0 ? content.Card(artifact).Title + "已歸層！"
                 : pattern >= 0 ? content.PatternName(pattern) + "配對正確！" : "回答正確！");
             if (item != null) Haptics.Play(item.LastHolder, answer == StrataAnswer.Correct ? HapticPreset.Correct : HapticPreset.Wrong);
