@@ -28,7 +28,7 @@ namespace XunJiYiDa.Levels.Train.XR.Editor
             art.Rails(root.transform, trackZ);
 
             var engine = XRLevelPrefabBuilder.Group("車頭", train, new Vector3(-.296f, .058f, 0f));
-            art.Locomotive(engine);
+            TrainXRModelArt.Locomotive(engine);
             var carriages = new GameObject[TrainRound.TargetCarriages];
             for (var index = 0; index < carriages.Length; index++)
             {

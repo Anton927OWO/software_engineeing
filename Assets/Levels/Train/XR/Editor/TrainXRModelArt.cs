@@ -10,19 +10,16 @@ namespace XunJiYiDa.Levels.Train.XR.Editor
     /// <summary>縮尺蒸汽機車與木造客車的顯示模型。互動範圍由場景建置器設定。</summary>
     internal sealed class TrainXRModelArt
     {
-        private static readonly Quaternion AlongX = Quaternion.Euler(0f, 0f, 90f);
         private static readonly Quaternion AlongZ = Quaternion.Euler(90f, 0f, 0f);
 
         internal readonly Material WalnutFinish;
         internal readonly Material Brass;
 
-        private readonly Material green;
         private readonly Material iron;
         private readonly Material glass;
         private readonly Material roof;
         private readonly Material coach;
         private readonly Material plate;
-        private readonly Material lamp;
         private readonly string artFolder;
         private readonly Dictionary<string, (Mesh Mesh, Material[] Materials)> models = new();
 
@@ -31,13 +28,11 @@ namespace XunJiYiDa.Levels.Train.XR.Editor
             artFolder = folder + "/Art";
             WalnutFinish = Finish(folder, "Walnut", "#CCB9A0", smoothness: .32f, texture: Walnut);
             Brass = Finish(folder, "Brass", "#B19664", .36f, .36f);
-            green = Finish(folder, "Engine", "#29483F", .13f, .42f);
             iron = Finish(folder, "Track", "#494C4C", .37f, .42f);
             glass = Finish(folder, "WindowGlass", "#193038", .13f, .61f);
             roof = Finish(folder, "Roof", "#242925", .22f, .35f);
             coach = Finish(folder, "Carriage", "#77533E", smoothness: .38f);
             plate = Finish(folder, "Option", "#233B35", smoothness: .32f);
-            lamp = Finish(folder, "LampGlass", "#F4D69B", .05f, .24f);
         }
 
         internal void Rails(Transform root, float trackZ)
@@ -55,30 +50,12 @@ namespace XunJiYiDa.Levels.Train.XR.Editor
             }
         }
 
-        internal void Locomotive(Transform model)
+        internal static void Locomotive(Transform model)
         {
-            Rounded("機車底盤", model, new Vector3(0f, -.009f, 0f), new Vector3(.110f, .017f, .072f), iron);
-            Cylinder("綠漆鍋爐", model, new Vector3(-.012f, .019f, 0f), .043f, .084f, AlongX, green);
-            Cylinder("煙箱蓋", model, new Vector3(-.055f, .019f, 0f), .044f, .006f, AlongX, roof);
-            foreach (var band in new[] { -.035f, -.003f, .012f })
-                Cylinder("鍋爐箍", model, new Vector3(band, .019f, 0f), .044f, .002f, AlongX, Brass);
-            Cylinder("煙囪", model, new Vector3(-.039f, .047f, 0f), .016f, .020f, Quaternion.identity, roof);
-            Cylinder("煙囪口", model, new Vector3(-.039f, .058f, 0f), .021f, .003f, Quaternion.identity, iron);
-            Cylinder("蒸汽包", model, new Vector3(.003f, .041f, 0f), .016f, .011f, Quaternion.identity, Brass);
-            Rounded("駕駛室", model, new Vector3(.032f, .027f, 0f), new Vector3(.047f, .052f, .067f), green);
-            Rounded("駕駛室屋頂", model, new Vector3(.032f, .055f, 0f), new Vector3(.056f, .011f, .079f), roof);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                Rounded("車窗黃銅框", model, new Vector3(.032f, .033f, side * .034f),
-                    new Vector3(.030f, .021f, .002f), Brass);
-                Rounded("駕駛室車窗", model, new Vector3(.032f, .033f, side * .035f),
-                    new Vector3(.026f, .017f, .002f), glass);
-            }
-            Cylinder("頭燈外殼", model, new Vector3(-.056f, .044f, 0f), .017f, .008f, AlongX, Brass);
-            Cylinder("頭燈玻璃", model, new Vector3(-.061f, .044f, 0f), .011f, .003f, AlongX, lamp);
-            WheelSets(model, .106f, .072f, -.015f, .028f);
-            Rounded("前端緩衝梁", model, new Vector3(-.061f, -.007f, 0f), new Vector3(.014f, .013f, .073f), Brass);
-            Bake(model, "Locomotive");
+            // 加寬至既有軌距，車輪底面維持在 .029 公尺高的軌頭。
+            model.localScale = new Vector3(1f, 1f, 1.75f);
+            PlaceSharedModel("Assets/Art3D/Props/Locomotive.fbx", model,
+                new Vector3(0f, -.029f, 0f), new Vector3(.124f, .088f, .076f), Quaternion.Euler(0f, 90f, 0f));
         }
 
         internal void Carriage(Transform model, Vector3 size, bool answer)

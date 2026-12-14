@@ -43,6 +43,42 @@ namespace XunJiYiDa.Levels.Shared.XR.Editor
             return texture;
         }
 
+        public static void PlaceSharedModel(string assetPath, Transform parent, Vector3 baseCenter,
+            Vector3 maximumSize, Quaternion rotation)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (asset == null)
+                throw new System.IO.FileNotFoundException("找不到共用展品模型。", assetPath);
+
+            var modelSlot = XRLevelPrefabBuilder.Group("展品模型", parent, Vector3.zero);
+            modelSlot.localRotation = rotation;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, modelSlot);
+            var renderers = model.GetComponentsInChildren<MeshRenderer>(true);
+            var bounds = new Bounds(Vector3.zero, Vector3.zero);
+            foreach (var renderer in renderers)
+            {
+                var local = renderer.localBounds;
+                var space = parent.worldToLocalMatrix * renderer.localToWorldMatrix;
+                for (var corner = 0; corner < 8; corner++)
+                {
+                    var point = new Vector3(
+                        (corner & 1) == 0 ? local.min.x : local.max.x,
+                        (corner & 2) == 0 ? local.min.y : local.max.y,
+                        (corner & 4) == 0 ? local.min.z : local.max.z);
+                    bounds.Encapsulate(space.MultiplyPoint3x4(point));
+                }
+            }
+
+            var size = bounds.size;
+            if (size.x <= 0f || size.y <= 0f || size.z <= 0f)
+                throw new System.InvalidOperationException($"共用展品模型缺少有效的網格：{assetPath}");
+
+            var scale = Mathf.Min(maximumSize.x / size.x, maximumSize.y / size.y, maximumSize.z / size.z);
+            var basePoint = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            modelSlot.localScale = Vector3.one * scale;
+            modelSlot.localPosition = baseCenter - basePoint * scale;
+        }
+
         public static GameObject Rounded(string name, Transform parent, Vector3 position, Vector3 size, Material finish)
             => RenderMesh(name, parent, position, size, GetBevel(), finish);
 
