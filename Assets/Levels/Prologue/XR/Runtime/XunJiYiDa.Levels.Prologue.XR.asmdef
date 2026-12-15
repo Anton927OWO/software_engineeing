@@ -4,7 +4,8 @@
     "references": [
         "TrackingNIU.Common",
         "TrackingNIU.XR",
-        "Unity.XR.Interaction.Toolkit"
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

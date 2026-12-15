@@ -6,7 +6,8 @@
         "TrackingNIU.XR",
         "TrackingNIU.XR.Editor",
         "XunJiYiDa.Levels.Prologue.XR",
-        "Unity.XR.Interaction.Toolkit"
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"
