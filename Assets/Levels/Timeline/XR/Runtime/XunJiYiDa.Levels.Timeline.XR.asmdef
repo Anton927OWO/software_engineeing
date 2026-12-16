@@ -1,0 +1,34 @@
+{
+    "name": "XunJiYiDa.Levels.Timeline.XR",
+    "rootNamespace": "XunJiYiDa.Levels.Timeline.XR",
+    "references": [
+        "TrackingNIU.Common",
+        "TrackingNIU.XR",
+        "XunJiYiDa.Levels.Shared.XR",
+        "XunJiYiDa.Levels.Timeline",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "TRACKINGNIU_XRI3",
+        "TRACKINGNIU_ARF6"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.interaction.toolkit",
+            "expression": "3.0.0",
+            "define": "TRACKINGNIU_XRI3"
+        },
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "6.0.0",
+            "define": "TRACKINGNIU_ARF6"
+        }
+    ],
+    "noEngineReferences": false
+}

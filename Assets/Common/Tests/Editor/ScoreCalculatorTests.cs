@@ -33,8 +33,8 @@ namespace TrackingNIU.Tests
         [Test]
         public void TimeBonus_UsesRemainingRatio()
         {
-            // 百年軌跡限時 45 秒，剩一半時間就是 250 分。
-            Assert.AreEqual(250, Score(LevelId.Timeline, true, 22.5f, 0).TimeBonus);
+            // 百年軌跡限時 90 秒，剩一半時間就是 250 分。
+            Assert.AreEqual(250, Score(LevelId.Timeline, true, 45f, 0).TimeBonus);
             Assert.AreEqual(250, Score(LevelId.Dig, true, 30f, 0).TimeBonus);
         }
 

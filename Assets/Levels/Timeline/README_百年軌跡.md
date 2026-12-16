@@ -4,7 +4,7 @@ Unity **6000.3.19f1**。開啟 `Assets/Levels/Timeline/L_Timeline.unity` 後按 
 
 ## 操作與規則
 
-1. 閱讀精簡的操作說明，按「開始探索」後開始 **45 秒**倒數。正式 GameManager 的限時仍由既有 LevelContext 決定。
+1. 閱讀精簡的操作說明，按「開始探索」後開始 **90 秒**倒數。正式 GameManager 的限時仍由既有 LevelContext 決定。
 2. 將下方五張學制卡拖至對應年份。支援滑鼠左鍵與觸控拖曳，拖曳保留按下的位置。
 3. 正確卡吸附固定，並立即顯示該年代的一句歷史變化。
 4. 放錯、放到已佔用位置或放在格外會彈回；一次拖曳只增加一次失誤。每張卡有不同的簡短學制線索，不直接給答案年份。**失誤不限次數，五張全對才通關，時間歸零仍失敗。**
@@ -33,7 +33,7 @@ Unity **6000.3.19f1**。開啟 `Assets/Levels/Timeline/L_Timeline.unity` 後按 
 ## 共用相容性
 
 - 真正序列化的 Scene，沿用 `SharedLevelRoot.prefab`、Noto Sans TC、音效、安全區與一組 Camera／Input System EventSystem。
-- 本關獨立 `TimelineDefinition.asset` 保留 `levelId = Timeline`、`durationSeconds = 45`、`mistakeLimit = 0`。
+- 本關獨立 `TimelineDefinition.asset` 保留 `levelId = Timeline`、`durationSeconds = 90`、`mistakeLimit = 0`。
 - `TimelineBoard` 仍透過 Shared 的 `RecordMistake()`、`Succeed()` 與 `Retried` 管理互動，時間歸零由 Shared 處理。非 Running 不接受拖放，狀態中斷取消拖曳且不算失誤。
 - `TimelineHistoryView` 只管理原知識卡與結果面板內的瀏覽；不呼叫結算、計分、切場景、寫存檔或修改時間。
 - Shared 的 Completed／LevelResultRelay 本地快照與 JSON 不變。正式流程仍由既有 TrackingLevelBridge Report，只有按「繼續探索」才 Exit。未修改 Shared、Common 或 Integration。

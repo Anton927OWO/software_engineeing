@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cfe01738556f5a43bdbf46f6fe5d6bd, type: 3}
+  m_Name: StrataXRContent
+  m_EditorClassIdentifier: XunJiYiDa.Levels.Strata.XR::XunJiYiDa.Levels.Strata.XR.StrataXRContent
+  knowledge:
+  - id: brick_fragment
+    title: "\u78DA\u74E6\u6B98\u7247"
+    body: "\u8868\u571F\u5C64\u5E38\u898B\u78DA\u74E6\u7B49\u8FD1\u4EE3\u907A\u7559\u3002\n\u5806\u7A4D\u571F\u5C64\u4E5F\u53EF\u80FD\u767C\u73FE\u96F6\u661F\u9676\u7247\u3001\u74E6\u7247\u8207\u73BB\u7483\u73E0\u3002\n\u6587\u7269\u907A\u7559\u80FD\u5E6B\u52A9\u6211\u5011\u8A8D\u8B58\u904E\u53BB\u7684\u751F\u6D3B\u8207\u6D3B\u52D5\u3002"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\uFF5C\u5B9C\u862D\u8FB2\u6821\u907A\u5740\nhttps://lic.niu.edu.tw/p/404-1010-71228.php\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    image: {fileID: 21300000, guid: 351114fc14c2eee45a886d95bd7857ca, type: 3}
+  - id: glass_bead
+    title: "\u73BB\u7483\u73E0"
+    body: "\u73BB\u7483\u73E0\u662F\u820A\u793E\u6587\u5316\u6642\u671F\u5E38\u898B\u7684\u88DD\u98FE\u54C1\u4E4B\u4E00\u3002\n\u5B9C\u862D\u8FB2\u6821\u907A\u5740\u4E5F\u51FA\u571F\u904E\u5404\u5F0F\u73E0\u98FE\u3002\n\u9019\u4E9B\u6587\u7269\u53CD\u6620\u4E86\u7576\u6642\u4EBA\u5011\u7684\u88DD\u98FE\u6587\u5316\u8207\u4EA4\u6D41\u6D3B\u52D5\u3002"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\uFF5C\u5B9C\u862D\u8FB2\u6821\u907A\u5740\nhttps://lic.niu.edu.tw/p/404-1010-71228.php\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    image: {fileID: 21300000, guid: 3e7b6d6117ea1ff43a2a675315552b90, type: 3}
+  - id: pottery_fragment
+    title: "\u5370\u7D0B\u9676\u7247"
+    body: "\u5370\u7D0B\u9676\u5668\u662F\u820A\u793E\u6587\u5316\u5177\u6709\u4EE3\u8868\u6027\u7684\u6587\u7269\u3002\n\u9676\u5668\u8868\u9762\u7684\u7D0B\u98FE\u5C55\u73FE\u7576\u6642\u7684\u88FD\u9676\u6280\u8853\u8207\u751F\u6D3B\u6587\u5316\u3002\n\u900F\u904E\u9676\u7247\u53EF\u4EE5\u66F4\u4E86\u89E3\u7576\u6642\u4EBA\u5011\u7684\u65E5\u5E38\u751F\u6D3B\u3002"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\uFF5C\u5B9C\u862D\u8FB2\u6821\u907A\u5740\nhttps://lic.niu.edu.tw/p/404-1010-71228.php\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    image: {fileID: 21300000, guid: a8857569cc320234b8dd2ea793c4a3bb, type: 3}
+  patterns:
+  - {fileID: 21300000, guid: d823f7c988f89a24aa2eda97392037e2, type: 3}
+  - {fileID: 21300000, guid: b8f1b40f8dbb78a49bb85a924702ed03, type: 3}
+  - {fileID: 21300000, guid: 56b3c85d49a49a5419e3e337bdf30b90, type: 3}
+  regions:
+  - serializedVersion: 2
+    x: 0.015625
+    y: 0.33984375
+    width: 0.96875
+    height: 0.3203125
+  - serializedVersion: 2
+    x: 0.015625
+    y: 0.34375
+    width: 0.96875
+    height: 0.31640625
+  - serializedVersion: 2
+    x: 0.015625
+    y: 0.34765625
+    width: 0.96875
+    height: 0.30859375
+  patternNotice: "\u672C\u95DC\u7D0B\u6A23\u70BA\u6559\u5B78\u793A\u610F\uFF0C\u975E\u5B98\u65B9\u6587\u7269\u7167\u7247\u6216\u7CBE\u78BA\u5FA9\u523B\uFF1B\u4E0D\u4EE3\u8868\u7279\u5B9A\u51FA\u571F\u6587\u7269\u7684\u7D0B\u6A23\u6216\u6587\u5316\u6B78\u5C6C\u3002"
+  patternSource: "\u904A\u6232\u7D20\u6750\uFF1AAssets/Levels/Strata/Art/Pattern_A.png\uFF08\u83F1\u5F62\u7D0B\uFF09\u3001Pattern_B.png\uFF08\u6298\u7DDA\u7D0B\uFF09\u3001Pattern_C.png\uFF08\u5E73\u884C\u7DDA\u7D0B\uFF09\u3002\n\u5716\u6A23\u540D\u7A31\u4F9D\u5C08\u6848\u6559\u5B78\u8A2D\u5B9A\uFF0C\u975E\u5B98\u65B9\u6587\u7269\u7167\u7247\u6216\u7CBE\u78BA\u5FA9\u523B\u3002\n\u80CC\u666F\u77E5\u8B58\u53C3\u8003\uFF1A\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\uFF0D\u5B9C\u862D\u8FB2\u6821\u907A\u5740\u300C\u51FA\u571F\u6587\u7269\u300D\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+  exhibitTexts:
+  - "表土層常見的近代遺留，\n是離我們最近的生活痕跡。"
+  - "舊社文化時期常見的裝飾品，\n反映當時的裝飾文化與交流。"
+  - "舊社文化的代表文物，紋飾展現製陶技術。\n<size=80%>關卡裡的紋飾僅供教學示意。</size>"
+  layerClues:
+  - "近代留下的東西，離地面最近。"
+  - "零星混在表土下方的土層裡。"
+  - "舊社文化的代表文物，找同名的那一層。"

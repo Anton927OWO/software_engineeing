@@ -63,7 +63,7 @@ namespace TrackingNIU.XR
             if (_attach == null)
                 return;
             var position = _tableStart + (_attach.position - _handStart);
-            table.SetPose(position, table.transform.rotation);
+            table.SetPose(table.ClampToReach(position, MRCore.Instance != null ? MRCore.Instance.Head : null), table.transform.rotation);
         }
     }
 }

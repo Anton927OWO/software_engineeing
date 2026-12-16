@@ -50,6 +50,24 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Levels/Prologue/XR/L_Prologue_XR.unity
     guid: 046fd7bb901c2dd4e90d8bab3a949dbb
+  - enabled: 1
+    path: Assets/Levels/Train/XR/L_Train_XR.unity
+    guid: 355b02ac4a4ef433388a6e309883fa4e
+  - enabled: 1
+    path: Assets/Levels/Timeline/XR/L_Timeline_XR.unity
+    guid: b2148f26d223d4ca0ad5a89983039b1c
+  - enabled: 1
+    path: Assets/Levels/Finale/XR/L_Finale_XR.unity
+    guid: 91352af2d22dd49359e4366b57f8072d
+  - enabled: 1
+    path: Assets/Levels/Junting/XR/L_Deer_XR.unity
+    guid: a242b03384725c1eb4a3b225335229df
+  - enabled: 1
+    path: Assets/Levels/Dig/XR/L_Dig_XR.unity
+    guid: 81eee058987c8774b99e42ec501ab306
+  - enabled: 1
+    path: Assets/Levels/Strata/XR/L_Strata_XR.unity
+    guid: ae8a6d3db472eee4a9a0d6b6f9976bfc
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

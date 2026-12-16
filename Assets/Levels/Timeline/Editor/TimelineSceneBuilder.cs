@@ -105,7 +105,7 @@ namespace XunJiYiDa.Levels.Timeline.Editor
             var so = new SerializedObject(definition);
             so.FindProperty("levelId").stringValue = "Timeline";
             so.FindProperty("displayName").stringValue = "尋跡宜大｜百年軌跡";
-            so.FindProperty("durationSeconds").floatValue = 45;
+            so.FindProperty("durationSeconds").floatValue = 90;
             so.FindProperty("mistakeLimit").intValue = 0;
             so.FindProperty("showIntroduction").boolValue = true;
             so.FindProperty("introductionTitle").stringValue = "百年軌跡｜校史時光廊";

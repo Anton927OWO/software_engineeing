@@ -44,6 +44,9 @@ namespace TrackingNIU.XR
         void Awake()
         {
             _socket = GetComponent<XRSocketInteractor>();
+            // XRI 預設物件離開後 1 秒內不接新物件，放錯後馬上換一個會接不到。
+            // 重複判定已由 XRGrabbable.IsReturning 與 rejectCooldown 處理。
+            _socket.recycleDelayTime = 0f;
         }
 
         void OnEnable()

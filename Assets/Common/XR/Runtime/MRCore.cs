@@ -1,8 +1,11 @@
 using System;
 using System.Collections;
+using Unity.XR.CompositionLayers;
+using Unity.XR.CompositionLayers.Services;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Management;
 
 namespace TrackingNIU.XR
 {
@@ -35,6 +38,7 @@ namespace TrackingNIU.XR
         InputAction _recenterAction;
         float _recenterHeld;
         bool _recenterFired;
+        CompositionLayer _passthroughLayer;
 
         public static MRCore Instance { get; private set; }
 
@@ -94,7 +98,13 @@ namespace TrackingNIU.XR
             yield return null;
             yield return null;
 
-            if (Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive)
+            // Quest Link 的顯示裝置要過幾幀才會變成 active，所以也看 XR 載入器有沒有成功啟動；
+            // 只看 isDeviceActive 的話，接著頭盔也會被誤判成模擬器。
+            var xrLoaderRunning = XRGeneralSettings.Instance != null
+                && XRGeneralSettings.Instance.Manager != null
+                && XRGeneralSettings.Instance.Manager.activeLoader != null;
+
+            if (Application.isEditor && !UnityEngine.XR.XRSettings.isDeviceActive && !xrLoaderRunning)
             {
                 IsSimulated = true;
                 ApplyCameraBackground(simulatorBackground);
@@ -149,6 +159,36 @@ namespace TrackingNIU.XR
             {
                 _recenterHeld = 0f;
                 _recenterFired = false;
+            }
+
+            KeepPassthroughLayerAcrossScenes();
+        }
+
+        /// <summary>
+        /// Meta OpenXR 把 passthrough 圖層建立在當下的場景裡，換場景時會跟著被刪掉，
+        /// 而攝影機子系統不會再建一次，進關卡後畫面就變黑。找到圖層後讓它和 MRCore 一樣跨場景保留。
+        /// </summary>
+        void KeepPassthroughLayerAcrossScenes()
+        {
+            if (_passthroughLayer != null)
+                return;
+
+            var passthroughType = CompositionLayerManager.PassthroughLayerType;
+            var layers = CompositionLayerManager.Instance != null ? CompositionLayerManager.Instance.CompositionLayers : null;
+            if (passthroughType == null || layers == null)
+                return;
+
+            foreach (var layer in layers)
+            {
+                if (layer == null || layer.LayerData == null || layer.LayerData.GetType() != passthroughType)
+                    continue;
+
+                _passthroughLayer = layer;
+                if (layer.transform.parent == null)
+                    DontDestroyOnLoad(layer.gameObject);
+                else
+                    Debug.LogWarning("[MRCore] Passthrough 圖層不是最上層物件，無法跨場景保留。", layer);
+                return;
             }
         }
 

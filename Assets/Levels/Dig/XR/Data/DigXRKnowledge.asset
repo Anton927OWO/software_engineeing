@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04a467aafdd740eba1304468622a849d, type: 3}
+  m_Name: DigXRKnowledge
+  m_EditorClassIdentifier: XunJiYiDa.Levels.Dig.XR::XunJiYiDa.Levels.Dig.XR.DigXRKnowledgeCatalog
+  entries:
+  - id: gold
+    title: "\u91D1\u7B94\u7247"
+    body: "\u51FA\u571F\u65BC\u5B9C\u862D\u8FB2\u6821\u907A\u5740\u7684\u5893\u846C\u3002\n\u8F15\u8584\u7684\u91D1\u7B94\uFF0C\u5C55\u73FE\u5148\u6C11\u7684\u88DD\u98FE\u6587\u5316\u8207\u5DE5\u85DD\u3002"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\n\u5B9C\u862D\u8FB2\u6821\u907A\u5740\uFF0D\u51FA\u571F\u6587\u7269\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    illustration: {fileID: 21300000, guid: 053df6379a5b4b24d9e10f65b1771e2d, type: 3}
+  - id: agate
+    title: "\u746A\u7459\u73E0"
+    body: "\u820A\u793E\u6642\u671F\u5E38\u898B\u7684\u88DD\u98FE\u54C1\uFF0C\u591A\u70BA\u516D\u89D2\u7BA1\u5F62\uFF0C\n\u4E5F\u53CD\u6620\u5148\u6C11\u8207\u5176\u4ED6\u5730\u5340\u7684\u4EA4\u6D41\u3002"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\n\u5B9C\u862D\u8FB2\u6821\u907A\u5740\uFF0D\u51FA\u571F\u6587\u7269\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    illustration: {fileID: 21300000, guid: ce83a0ccfc63ba3428eb55e3b65a3b9c, type: 3}
+  - id: pottery
+    title: "\u5E7E\u4F55\u5370\u7D0B\u9676\u7247"
+    body: "\u5148\u6C11\u7528\u862D\u967D\u5E73\u539F\u7684\u9ECF\u571F\u88FD\u9676\uFF0C\n\u4E26\u5728\u8868\u9762\u58D3\u5370\u5E7E\u4F55\u7D0B\u98FE\u3002\uFF08\u9676\u7247\u70BA\u793A\u610F\uFF09"
+    source: "\u570B\u7ACB\u5B9C\u862D\u5927\u5B78\u5716\u66F8\u8CC7\u8A0A\u9928\n\u5B9C\u862D\u8FB2\u6821\u907A\u5740\uFF0D\u51FA\u571F\u6587\u7269\nhttps://lic.niu.edu.tw/p/412-1010-2280.php"
+    illustration: {fileID: 21300000, guid: 2bfc827c037eb69409741b7956aa7db5, type: 3}

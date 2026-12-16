@@ -1,0 +1,40 @@
+{
+    "name": "XunJiYiDa.Levels.Dig.XR.Tests",
+    "rootNamespace": "XunJiYiDa.Levels.Dig.XR.Tests",
+    "references": [
+        "XunJiYiDa.Levels.Dig.XR",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TrackingNIU.Common",
+        "TrackingNIU.XR",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "TRACKINGNIU_XRI3",
+        "TRACKINGNIU_ARF6"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.interaction.toolkit",
+            "expression": "3.0.0",
+            "define": "TRACKINGNIU_XRI3"
+        },
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "6.0.0",
+            "define": "TRACKINGNIU_ARF6"
+        }
+    ],
+    "noEngineReferences": false
+}
