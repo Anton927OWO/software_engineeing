@@ -51,7 +51,7 @@ namespace TrackingNIU.XR
         void ShowTitle()
         {
             _panel.SetText("尋跡宜大",
-                "MR 原型\n用扳機鍵點按鈕，用握把鍵抓東西。\n按住右手 B 鍵可以把桌面重新擺到面前。");
+                "MR 原型\n用扳機鍵點按鈕，用手把側鍵抓東西。\n用側鍵抓住桌前的藍球，就能移動桌面。");
             _panel.AddButton("開始遊戲", () => _manager.StartNewGame());
             _panel.AddButton("跳過序章", () => _manager.StartNewGame(skipPrologue: true));
         }

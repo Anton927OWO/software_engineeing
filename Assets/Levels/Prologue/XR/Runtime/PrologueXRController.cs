@@ -78,7 +78,7 @@ namespace XunJiYiDa.Levels.Prologue.XR
             Play(clickClip);
             Page("遊戲說明",
                 "<align=left><margin-left=60>1. 碰一下跳動的圖釘，閱讀知識卡\n" +
-                "2. 用握把鍵抓起書，放進「知識之林」書箱\n3. 收齊三本書就完成，順序不限",
+                "2. 用側鍵抓起書，放進「知識之林」書箱\n3. 收齊三本書就完成，順序不限",
                 "開始", BeginPlay);
         }
 
@@ -145,7 +145,7 @@ namespace XunJiYiDa.Levels.Prologue.XR
             var waiting = Array.FindAll(landmarks, l => _rule.CanCollect(l.Book.ItemId));
             var hint = waiting.Length > 0
                 ? $"把{string.Join("、", Array.ConvertAll(waiting, l => l.ColoredBookName))}的書放進「知識之林」書箱。"
-                : "碰一下跳動的圖釘，或瞄準後按握把鍵。";
+                : "碰一下跳動的圖釘，或瞄準後按側鍵。";
             Page($"收集書本 {_rule.Collected} / {_rule.Total}", hint);
         }
 
