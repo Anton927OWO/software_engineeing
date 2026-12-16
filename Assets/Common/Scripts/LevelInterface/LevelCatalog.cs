@@ -45,15 +45,15 @@ namespace TrackingNIU
     /// <summary>全部關卡的設定表。只有游士霆修改這個檔案。</summary>
     public static class LevelCatalog
     {
-        // 文物盡量配合關卡內容：考古挖到金箔片、地層有陶片紋飾、百年軌跡的農林教育對上推測為農具的木鏟、
-        // 列車車廂像串起的瑪瑙珠、書海找回雕板紀錄、文化廊道的漁獵對上魚形的金鯉魚。各關程式不用動。
+        // 文物盡量配合關卡內容：考古挖到金箔片、地層有陶片紋飾、百年軌跡記錄校園變遷，搭配刻著同心圓紋的木質圓形雕板、
+        // 列車車廂像串起的瑪瑙珠、文化廊道的漁獵對上魚形的金鯉魚。各關程式不用動。
         static readonly LevelDefinition[] s_levels =
         {
             new LevelDefinition(LevelId.Prologue,  "序章：知識之林尋書", "圖資館前廣場「知識之林」",   LevelPool.Prologue, 0f,  0,  ArtifactId.None),
             new LevelDefinition(LevelId.Dig,       "考古小隊",           "2F 宜大記憶庫・展區二",       LevelPool.Indoor,   60f, 50, ArtifactId.GoldFoil),
-            new LevelDefinition(LevelId.Timeline,  "百年軌跡",           "2F 宜大記憶庫・展區四",       LevelPool.Indoor,   90f, 20, ArtifactId.WoodenSpade),
+            new LevelDefinition(LevelId.Timeline,  "百年軌跡",           "2F 宜大記憶庫・展區四",       LevelPool.Indoor,   90f, 20, ArtifactId.WoodenDisc),
             new LevelDefinition(LevelId.Train,     "知識列車",           "3F 學習共享空間・車廂區",     LevelPool.Indoor,   60f, 30, ArtifactId.AgateBead),
-            // MR 原型停用書海尋寶，不放進抽關；木片改給哪一關待全組決定。
+            // MR 原型停用書海尋寶，不放進抽關；它的雕板改由百年軌跡給，木鏟不再是任何一關的獎勵。
             new LevelDefinition(LevelId.Bookshelf, "書海尋寶",           "5F 中文圖書區",               LevelPool.Indoor,   60f, 20, ArtifactId.WoodenDisc, enabled: false),
             // 期末擴充：文物待實地確認後決定。
             new LevelDefinition(LevelId.Collage,   "黃春明撕畫工作室",   "3F 黃春明體驗行動館",         LevelPool.Indoor,   60f, 20, ArtifactId.None, availableInMidterm: false),

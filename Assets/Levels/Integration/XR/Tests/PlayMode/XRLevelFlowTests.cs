@@ -148,6 +148,44 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
         }
 
         [UnityTest]
+        public IEnumerator FinaleLastPairIsReadBeforeTheScoreAndEveryArtifactHasALevel()
+        {
+            yield return Open(LevelId.Finale, 30f);
+            var controller = XRLevelRoot.Current.GetComponent<FinaleXRController>();
+            var board = Field<FinaleMemoryBoard>(controller, "board");
+            var cards = Field<FinaleXRCard[]>(controller, "cards");
+            Assert.That(cards, Has.Length.EqualTo(board.Cards));
+            foreach (var name in Enumerable.Range(0, FinaleXRController.PairCount).Select(FinaleXRController.ArtifactName))
+                Assert.That(LevelCatalog.All.Any(level => level.Enabled && LevelCatalog.GetArtifactName(level.Artifact) == name), Is.True,
+                    name + "要有關卡可以拿到");
+            Click("開始");
+            yield return null;
+
+            var flip = typeof(FinaleXRController).GetMethod("Flip", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (var artifact = 0; artifact < board.Pairs; artifact++)
+                foreach (var index in Enumerable.Range(0, board.Cards).Where(index => board.ArtifactAt(index) == artifact))
+                    flip.Invoke(controller, new object[] { index, null });
+            yield return new WaitForSecondsRealtime(0.5f);
+            foreach (var text in cards.SelectMany(card => card.GetComponentsInChildren<TMPro.TMP_Text>()))
+            {
+                text.ForceMeshUpdate();
+                Assert.That(text.isTextOverflowing || text.isTextTruncated, Is.False, text.text);
+            }
+            Assert.That(TeamSession.HasReported, Is.False, "最後一對先看介紹");
+            Assert.That(PanelText(), Does.Contain(FinaleXRController.ArtifactName(board.Pairs - 1)));
+            var clock = Attempt(controller).RemainingTime;
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "看介紹時不倒數");
+            Click("看分數");
+            yield return null;
+            Assert.That(TeamSession.Result.Cleared, Is.True);
+            Assert.That(TeamSession.Score.MatchBonus, Is.EqualTo(board.Pairs * 100));
+            Assert.That(PanelText(), Does.Contain("本關得分").And.Not.Contain("配對"));
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator TrainArrivesBeforeAnsweringAndFiveCorrectAnswersReachResults()
         {
             yield return Open(LevelId.Train, 25f);

@@ -14,23 +14,26 @@ namespace XunJiYiDa.Levels.Finale.XR
         [SerializeField] private GameObject front;
         [SerializeField] private SpriteRenderer picture;
         [SerializeField] private TMP_Text clue;
+        [SerializeField] private TMP_Text caption;
+        [SerializeField, Tooltip("圖片可用的寬與高（公尺）")] private Vector2 pictureArea = new Vector2(0.13f, 0.105f);
         [SerializeField] private GameObject matchedMarker;
 
         private bool faceUp;
         private bool pendingFace;
         private float flipProgress = 1f;
 
-        public void Bind(Sprite sprite, string hint, Action<IXRSelectInteractor> onPoke)
+        /// <summary>有圖片的是文物卡，text 是文物名稱；沒有圖片的是線索卡，text 是線索。</summary>
+        public void Bind(Sprite sprite, string text, Action<IXRSelectInteractor> onPoke)
         {
             picture.sprite = sprite;
             picture.gameObject.SetActive(sprite != null);
             if (sprite != null)
             {
                 var size = sprite.bounds.size;
-                picture.transform.localScale = Vector3.one * Mathf.Min(0.096f / size.x, 0.083f / size.y);
+                picture.transform.localScale = Vector3.one * Mathf.Min(pictureArea.x / size.x, pictureArea.y / size.y);
             }
-            clue.text = hint;
-            clue.gameObject.SetActive(!string.IsNullOrEmpty(hint));
+            clue.text = sprite == null ? text : "";
+            caption.text = sprite == null ? "" : text;
             target.Poked += (_, hand) => onPoke(hand);
         }
 

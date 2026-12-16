@@ -12,40 +12,52 @@ namespace XunJiYiDa.Levels.Finale.XR
         [SerializeField] private FinaleXRCard[] cards;
         [SerializeField] private Sprite[] pictures;
         [SerializeField] private GameObject[] exhibits;
-        [SerializeField] private TextAsset artifactFacts;
 
+        /// <summary>MR 版只有五組：木鏟沒有對應的關卡，不放進來。</summary>
+        public static int PairCount => Artifacts.Length;
         public static string ArtifactName(int index) => LevelCatalog.GetArtifactName(Artifacts[index]);
 
         private static readonly ArtifactId[] Artifacts =
         {
             ArtifactId.GoldenCarp, ArtifactId.GoldFoil, ArtifactId.PotteryJar,
-            ArtifactId.WoodenSpade, ArtifactId.WoodenDisc, ArtifactId.AgateBead
+            ArtifactId.WoodenDisc, ArtifactId.AgateBead
+        };
+
+        // 順序和 Artifacts 相同。2D 版的線索較長，卡牌上另外寫短句。
+        private static readonly string[] Clues =
+        {
+            "銅線纏繞\n編成魚形", "薄薄一片\n出土於墓葬", "用黏土做成\n印著幾何紋", "圓形木器\n刻著折線紋", "古人的珠飾\n多為六角管"
+        };
+
+        private static readonly string[] Facts =
+        {
+            "用銅線一圈圈纏繞編成的魚形飾物。", "輕薄的金箔，展現先民的裝飾工藝。", "用蘭陽平原的黏土，手捏成形。",
+            "正面刻著兩圈折線紋。", "舊社時期常見的裝飾品，多為六角管形。"
         };
 
         private FinaleMemoryBoard board;
-        private FinaleArtifactCatalog facts;
         private float mismatchRemaining;
         private string feedback;
         private string hint;
-        private int lastMatch = -1;
         private bool refreshInput;
 
         protected override LevelId Id => LevelId.Finale;
-        protected override string Instructions => $"用手把碰觸牌面，配對文物圖卡與線索卡。\n{hint}";
-        protected override string Progress => $"配對 {board.MatchedPairs}／{FinaleMemoryBoard.PairCount}";
+        protected override string Instructions => $"碰一下牌，或指著牌按側鍵，就能翻開。\n幫每件文物找到它的線索。\n{hint}";
+        protected override string Progress => $"配對 {board.MatchedPairs}／{PairCount}";
         protected override string Message => feedback;
-        protected override string Knowledge => lastMatch < 0 ? "試著把文物輪廓與材質線索一起記住。" :
-            Fact(lastMatch).Summary;
+        protected override string Knowledge => board.IsComplete ? "" : "時間到了，還有文物沒找到線索。\n再試一次！";
+        // 最後一對先看完介紹，按按鈕才看分數，這段時間不倒數。
+        protected override bool IsClockRunning => !board.IsComplete;
+        protected override string NextLabel => board.IsComplete ? "看分數" : null;
         protected override int MatchedPairs => board.MatchedPairs;
 
         protected override void Prepare()
         {
-            facts = JsonUtility.FromJson<FinaleArtifactCatalog>(artifactFacts.text);
-            board = new FinaleMemoryBoard(Random.Range(0, int.MaxValue));
+            board = new FinaleMemoryBoard(Random.Range(0, int.MaxValue), PairCount);
             var collected = Context.CollectedArtifacts.Where(artifact => Artifacts.Contains(artifact))
                 .Distinct().Select(LevelCatalog.GetArtifactName).ToArray();
             hint = collected.Length == 0
-                ? "先看圖案，再找描述同一件文物的線索。"
+                ? ""
                 : $"{(Context.IsTestRun ? "測試文物" : "本局已收集")}：{string.Join("、", collected)}";
 
             for (var index = 0; index < cards.Length; index++)
@@ -53,7 +65,7 @@ namespace XunJiYiDa.Levels.Finale.XR
                 var card = index;
                 var artifact = board.ArtifactAt(card);
                 var isClue = board.IsClueCard(card);
-                cards[card].Bind(isClue ? null : pictures[artifact], isClue ? Fact(artifact).Clue : "",
+                cards[card].Bind(isClue ? null : pictures[artifact], isClue ? Clues[artifact] : ArtifactName(artifact),
                     hand => Flip(card, hand));
             }
             foreach (var exhibit in exhibits)
@@ -86,7 +98,7 @@ namespace XunJiYiDa.Levels.Finale.XR
                 return;
 
             board.ResolvePair();
-            feedback = "再找一組對應的圖卡與線索。";
+            feedback = "翻開第一張牌。";
             PresentCards();
         }
 
@@ -106,24 +118,24 @@ namespace XunJiYiDa.Levels.Finale.XR
             {
                 RecordMistake();
                 mismatchRemaining = FinaleLevelController.MismatchSeconds + FinaleLevelController.FlipSeconds;
-                feedback = "這兩張不屬於同一件文物。";
+                feedback = XRText.Wrong("這兩張不是同一件文物") + "\n記住它們的位置。";
                 Haptics.Play(hand, HapticPreset.Wrong);
                 PresentCards();
                 return;
             }
 
-            lastMatch = board.ArtifactAt(index);
+            var found = board.ArtifactAt(index);
             board.ResolvePair();
-            exhibits[lastMatch].SetActive(true);
-            feedback = $"{ArtifactName(lastMatch)}｜{Fact(lastMatch).Summary}";
+            exhibits[found].SetActive(true);
+            feedback = $"{XRText.Correct(ArtifactName(found))}\n{Facts[found]}";
             Haptics.Play(hand, HapticPreset.Correct);
             PresentCards();
-            if (board.IsComplete)
-            {
-                foreach (var card in cards)
-                    card.Advance(FinaleLevelController.FlipSeconds);
+        }
+
+        protected override void OnNext()
+        {
+            if (IsPlaying && board.IsComplete)
                 CompleteLevel();
-            }
         }
 
         private void PresentCards()
@@ -132,7 +144,5 @@ namespace XunJiYiDa.Levels.Finale.XR
             for (var index = 0; index < cards.Length; index++)
                 cards[index].Present(board.IsFaceUp(index), board.IsMatched(index));
         }
-
-        private FinaleArtifactFact Fact(int index) => facts.Find($"artifact-{index + 1:00}");
     }
 }
