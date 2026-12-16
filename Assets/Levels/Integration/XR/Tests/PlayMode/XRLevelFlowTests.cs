@@ -154,6 +154,9 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var train = Field<Transform>(controller, "trainDisplay");
             var stop = train.localPosition;
 
+            foreach (var option in Field<TrainQuestionBank>(controller, "questionBank").questions.SelectMany(q => q.options))
+                Assert.That(TrainXRText.Label(option).Split('\n').Max(line => line.Length),
+                    Is.LessThanOrEqualTo(TrainXRText.MaxLabelColumns), $"選項「{option}」要在 TrainXRText 指定斷行");
             Assert.That(train.gameObject.activeSelf, Is.False, "介紹時先顯示空軌道");
             Click("開始");
             yield return WaitFor(() => train.gameObject.activeSelf);
@@ -164,20 +167,36 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             yield return new WaitForSecondsRealtime(0.15f);
             Assert.That(train.localPosition, Is.EqualTo(pausedPosition), "暫停時車頭應停在原地");
             Click("繼續遊戲");
-            yield return WaitFor(() => socket.Socket.socketActive && choices[0].Interactable.enabled);
+            yield return WaitFor(() => socket.Socket.socketActive && choices[0].Interactable.enabled, 8f);
             Assert.That(train.localPosition, Is.EqualTo(stop), "停靠後才開放答題");
             Select(socket, choices[Array.FindIndex(order, index => index != round.Current.correctIndex)]);
             Assert.That(Attempt(controller).MistakeCount, Is.EqualTo(1));
+            yield return null;
+            var explaining = round.Current;
+            var clock = Attempt(controller).RemainingTime;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(round.Current, Is.SameAs(explaining), "玩家按下一題之前要停在解說");
+            Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "看解說不消耗倒數");
+            Click("暫停");
+            Click("繼續遊戲");
+            yield return null;
+            Click("下一題");
             yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);
+            Assert.That(round.Current, Is.Not.SameAs(explaining));
             for (var index = 1; index <= TrainRound.TargetCarriages; index++)
             {
                 Select(socket, choices[Array.IndexOf(order, round.Current.correctIndex)]);
                 Assert.That(round.Carriages, Is.EqualTo(index));
+                yield return new WaitForSecondsRealtime(0.3f); // 等車廂鎖進掛接槽，和玩家按按鈕的節奏相同
+                Click(index < TrainRound.TargetCarriages ? "下一題" : "發車");
+                Assert.That(round.AnsweredCount, Is.EqualTo(index + 1), "上一題的車廂不能自動回答新題目");
                 if (index < TrainRound.TargetCarriages)
                     yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);
             }
 
-            yield return WaitFor(() => TeamSession.HasReported, 6f);
+            yield return WaitFor(() => TeamSession.HasReported, 12f);
+            Assert.That(PanelText(), Does.Not.Contain(round.Current.explanation.Substring(0, 5)), "結算不混入最後一題的解說");
+            Assert.That(PanelText(), Does.Contain("本關得分").And.Not.Contain("＝"), "結算只顯示總分");
             Assert.That(TeamSession.Result.Cleared, Is.True);
             Assert.That(TeamSession.Result.Mistakes, Is.EqualTo(1));
             Click("繼續");
@@ -215,6 +234,10 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
                 yield return null;
             Assert.That(ready(), Is.True, message);
         }
+
+        private static string PanelText()
+            => string.Join("\n", XRLevelRoot.Current.GetComponentInChildren<WorldPanel>()
+                .GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text));
 
         private static Button FindButton(string label)
             => XRLevelRoot.Current == null ? null : XRLevelRoot.Current.GetComponentsInChildren<Button>()

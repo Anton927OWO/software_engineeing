@@ -10,9 +10,19 @@ namespace XunJiYiDa.Levels.Train.XR
 {
     public sealed class TrainXRController : XRLevelController
     {
-        private const float ArrivalSeconds = 1.2f;
-        private const float ArrivalRevealSeconds = 0.22f;
+        private const float ArrivalSeconds = 4f;
+        private const float ArrivalRevealSeconds = 0.7f;
         private const float ArrivalDistance = 0.69f;
+        private const float DepartureSeconds = 6f;
+        private const float DepartureDistance = 0.8f;
+        /// <summary>新車廂和車頭進站一樣快；離終點近的也至少開這麼久，才看得到它掛上。</summary>
+        private const float MinHookSeconds = 2f;
+        /// <summary>軌道兩端離中心的距離。車廂在這裡縮放進出場，不會懸在桌外。</summary>
+        private const float TrackEnd = 0.4f;
+        private const float TrackEndFade = 0.08f;
+        /// <summary>換題後先關著掛接槽，等物理更新確認上一題的車廂已離開，避免它自動回答新題目。</summary>
+        private const float OfferDelay = 0.2f;
+        private const float RailHeight = 0.029f;
 
         [SerializeField] private TrainQuestionBank questionBank;
         [SerializeField] private XRGrabbable[] choices;
@@ -24,7 +34,12 @@ namespace XunJiYiDa.Levels.Train.XR
         private readonly int[] order = new int[3];
         private TrainRound round;
         private string feedback;
-        private string knowledge;
+        private bool isExplaining;
+        private float offerDelay;
+        private Transform[] trainCars;
+        private Vector3[] carHomes;
+        private Vector3[] carScales;
+        private float[] hookElapsed;
         private Vector3 trainHome;
         private Vector3 trainScale;
         private Vector3 arrivalScalePivot;
@@ -32,7 +47,7 @@ namespace XunJiYiDa.Levels.Train.XR
         private bool updateControls;
 
         protected override LevelId Id => LevelId.Train;
-        protected override string Instructions => "看面板上的題目，把正確答案的車廂掛上列車。\n答對五題，列車就會發車。";
+        protected override string Instructions => "把寫著正確答案的車廂，掛到列車後面。\n答對五題就發車，看解說時不計時。";
         protected override string Progress => $"車廂 {round.Carriages}／{TrainRound.TargetCarriages}";
 
         protected override string Message
@@ -44,11 +59,28 @@ namespace XunJiYiDa.Levels.Train.XR
                 if (round.Phase != TrainPhase.Asking)
                     return feedback;
                 return round.Current == null ? "題庫沒有可用的題目。" :
-                    $"{round.Current.StationName}\n{round.Current.prompt}";
+                    $"{round.Current.StationName}\n<b>{round.Current.prompt}</b>";
             }
         }
 
-        protected override string Knowledge => knowledge ?? "每一站都有一段宜大校園或在地文化的故事。";
+        // 每題的解說在答題後已獨立顯示，結算只說明差多少，不再帶入最後一題的內容。
+        protected override string Knowledge => round.Carriages >= TrainRound.TargetCarriages ? null :
+            $"還差 {TrainRound.TargetCarriages - round.Carriages} 節車廂就能發車。";
+
+        protected override bool IsClockRunning => IsAsking || round.Current == null;
+
+        protected override string NextLabel => !isExplaining ? null :
+            round.Carriages >= TrainRound.TargetCarriages ? "發車" :
+            round.AnsweredCount >= round.QuestionCount ? "看結果" : "下一題";
+
+        protected override void OnNext()
+        {
+            if (!IsPlaying || !isExplaining)
+                return;
+            isExplaining = false;
+            // 2D 版用秒數換題；MR 由玩家按鈕決定，按下後一次走完那段等待。
+            AdvanceRound(round.Phase == TrainPhase.Coupling ? TrainRound.CouplingSeconds : TrainRound.RevealSeconds);
+        }
 
         protected override void Prepare()
         {
@@ -63,6 +95,17 @@ namespace XunJiYiDa.Levels.Train.XR
                 var wheelContact = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
                 var worldContact = engine.transform.TransformPoint(wheelContact);
                 arrivalScalePivot = trainDisplay.parent.InverseTransformPoint(worldContact) - trainHome;
+            }
+            trainCars = new Transform[trainDisplay.childCount];
+            carHomes = new Vector3[trainCars.Length];
+            carScales = new Vector3[trainCars.Length];
+            hookElapsed = new float[trainCars.Length];
+            for (var index = 0; index < trainCars.Length; index++)
+            {
+                trainCars[index] = trainDisplay.GetChild(index);
+                carHomes[index] = trainCars[index].localPosition;
+                carScales[index] = trainCars[index].localScale;
+                hookElapsed[index] = float.MaxValue;
             }
             trainDisplay.gameObject.SetActive(false);
             coupling.Validator = item => IsAsking && AnswerIndex(item) == round.Current.correctIndex;
@@ -87,15 +130,35 @@ namespace XunJiYiDa.Levels.Train.XR
                 return;
             }
 
+            var hooking = MoveHookingCars(seconds);
             if (updateControls)
             {
                 updateControls = false;
                 SetPlayControls(true);
             }
 
+            if (isExplaining)
+                return;
+            if (offerDelay > 0f)
+            {
+                offerDelay -= seconds;
+                if (offerDelay <= 0f)
+                    SetPlayControls(true);
+                return;
+            }
+            if (round.Phase == TrainPhase.Departing)
+            {
+                if (hooking)
+                    return; // 等最後一節掛好再發車
+                MoveDepartingTrain(round.PhaseProgress);
+                seconds *= TrainRound.DepartureSeconds / DepartureSeconds;
+            }
+            AdvanceRound(seconds);
+        }
+
+        private void AdvanceRound(float seconds)
+        {
             var phase = round.Phase;
-            if (phase == TrainPhase.Departing)
-                trainDisplay.localPosition = trainHome + Vector3.left * (0.13f * round.PhaseProgress);
             round.Advance(seconds);
             if (phase == round.Phase)
                 return;
@@ -103,7 +166,8 @@ namespace XunJiYiDa.Levels.Train.XR
             if (round.Phase == TrainPhase.Asking)
             {
                 RefreshOffer();
-                SetPlayControls(true);
+                offerDelay = OfferDelay;
+                SetPlayControls(false);
             }
             else if (round.Phase == TrainPhase.Departing)
             {
@@ -114,7 +178,7 @@ namespace XunJiYiDa.Levels.Train.XR
         }
 
         private bool HasArrived => arrivalElapsed >= ArrivalSeconds;
-        private bool IsAsking => IsPlaying && HasArrived && round.Phase == TrainPhase.Asking && round.Current != null;
+        private bool IsAsking => IsPlaying && HasArrived && offerDelay <= 0f && round.Phase == TrainPhase.Asking && round.Current != null;
 
         private void AdvanceArrival(float seconds)
         {
@@ -129,6 +193,51 @@ namespace XunJiYiDa.Levels.Train.XR
                 SetPlayControls(true);
         }
 
+        private void StartHooking(GameObject car)
+        {
+            var index = Array.IndexOf(trainCars, car.transform);
+            hookElapsed[index] = 0f;
+            PlaceCar(index, TrackEnd + TrackEndFade);
+            car.SetActive(true);
+        }
+
+        /// <summary>新車廂從軌道右端開到列車尾端。傳回是否還有車廂在路上。</summary>
+        private bool MoveHookingCars(float seconds)
+        {
+            var moving = false;
+            for (var index = 0; index < trainCars.Length; index++)
+            {
+                var start = TrackEnd + TrackEndFade;
+                var distance = start - carHomes[index].x;
+                var duration = Mathf.Max(MinHookSeconds, distance * ArrivalSeconds / ArrivalDistance);
+                if (hookElapsed[index] >= duration)
+                    continue;
+                hookElapsed[index] = Mathf.Min(hookElapsed[index] + seconds, duration);
+                PlaceCar(index, Mathf.SmoothStep(start, carHomes[index].x, hookElapsed[index] / duration));
+                moving |= hookElapsed[index] < duration;
+            }
+            return moving;
+        }
+
+        /// <summary>緩緩起步並加速駛離。</summary>
+        private void MoveDepartingTrain(float progress)
+        {
+            var travel = DepartureDistance * progress * progress * (2f - progress);
+            for (var index = 0; index < trainCars.Length; index++)
+                PlaceCar(index, carHomes[index].x - travel);
+        }
+
+        /// <summary>把車廂放到軌道上的位置，靠近兩端時貼著鐵軌縮小。</summary>
+        private void PlaceCar(int index, float x)
+        {
+            var scale = Mathf.SmoothStep(0f, 1f, (TrackEnd + TrackEndFade - Mathf.Abs(x)) / TrackEndFade);
+            var position = carHomes[index];
+            position.x = x;
+            position.y = Mathf.Lerp(RailHeight, position.y, scale);
+            trainCars[index].localPosition = position;
+            trainCars[index].localScale = carScales[index] * scale;
+        }
+
         private int AnswerIndex(XRGrabbable choice)
         {
             var index = Array.IndexOf(choices, choice);
@@ -141,16 +250,17 @@ namespace XunJiYiDa.Levels.Train.XR
                 return;
 
             var question = round.Current;
-            knowledge = question.explanation;
+            var explanation = TrainXRText.Explanation(question.explanation);
+            isExplaining = true;
             if (round.LastWasCorrect)
             {
-                earnedCarriages[round.Carriages - 1].SetActive(true);
-                feedback = $"答對了，已掛上第 {round.Carriages} 節！\n{knowledge}";
+                StartHooking(earnedCarriages[round.Carriages - 1]);
+                feedback = $"<b><color=#2F7A46>答對了，掛上第 {round.Carriages} 節車廂！</color></b>\n{explanation}";
                 Haptics.Play(choice.LastHolder, HapticPreset.Correct);
             }
             else
             {
-                feedback = $"答案是「{question.options[question.correctIndex]}」。\n{knowledge}";
+                feedback = $"<b><color=#B5452C>答錯了，正確答案是：\n{question.options[question.correctIndex]}</color></b>\n{explanation}";
                 Haptics.Play(choice.LastHolder, HapticPreset.Wrong);
             }
             updateControls = true;
@@ -173,7 +283,7 @@ namespace XunJiYiDa.Levels.Train.XR
             {
                 var choice = choices[index];
                 choice.ResetToHome();
-                labels[index].text = displayed.options[order[index]];
+                labels[index].text = TrainXRText.Label(displayed.options[order[index]]);
             }
             coupling.ResetSocket();
         }
