@@ -184,7 +184,11 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
                     new[] { "資料來源", "得分明細", "返回結算" }.Contains(button.GetComponentInChildren<TMP_Text>().text)));
                 if (i < 2) { Click("下一頁"); yield return null; }
             }
-            Click("完成關卡"); yield return null;
+            Assert.That(Text(), Does.Not.Contain("本關得分"));
+            Click("看分數"); yield return null;
+            Assert.That(Text(), Does.Contain($"本關得分 {flow.Result.Score.Total} 分"));
+            Assert.That(exhibit.Index, Is.EqualTo(-1), "看分數時文物收起來");
+            Click("繼續"); yield return null;
             Assert.IsFalse(LevelSession.IsActive);
             Assert.IsTrue(flow.HasExited);
             Assert.AreSame(frozen, flow.Result);

@@ -94,7 +94,8 @@ namespace TrackingNIU.XR
         /// <summary>開放或禁止抓取（例如介紹面板顯示時禁止）。</summary>
         public void SetGrabEnabled(bool value)
         {
-            if (!IsLocked)
+            // 離開場景時，元件可能比呼叫它的關卡先被銷毀。
+            if (!IsLocked && _grab != null)
                 _grab.enabled = value;
         }
 

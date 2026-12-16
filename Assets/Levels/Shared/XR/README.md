@@ -10,11 +10,12 @@
 | `ShowHud(context, time, mistakes, progress, message, onPause, nextLabel, onNext)` | 倒數、失誤、關卡進度和提示。傳入 `nextLabel` 會多一個「下一步」按鈕。不限時關卡省略倒數。可持續呼叫更新文字。 |
 | `ShowPause(onResume, onRetry, onExit)` | 繼續遊戲、重試、離開關卡。 |
 | `ShowResult(result, score, onContinue, onRetry, knowledge)` | 成功或失敗、配對數（終章）、本關總分與知識卡。 |
+| `ShowPage(header, message, position, buttons)` | 自訂內容與按鈕的頁面，例如過關後的文物展示。 |
 | `Hide()` | 隱藏面板並停用既有按鈕回呼。 |
 
 ### 共用關卡流程
 
-新關卡可繼承 `XRLevelController` 並綁定 prefab。實作關卡 ID、說明、進度、提示、知識卡以及 `Prepare` 和 `SetPlayControls`。在 `Advance` 推進關卡專屬動畫和規則。只有進入遊玩後才計時，手把選單鍵和 HUD 的暫停按鈕共用同一流程。用 `IsPlaying` 擋住非遊玩中的互動，用 `RecordMistake()` 和 `CompleteLevel()` 記錄結果；有部分配對時覆寫 `MatchedPairs`。要讓玩家看完解說再繼續時，覆寫 `NextLabel` 與 `OnNext`，並用 `IsClockRunning` 停住倒數。
+新關卡可繼承 `XRLevelController` 並綁定 prefab。實作關卡 ID、說明、進度、提示、知識卡以及 `Prepare` 和 `SetPlayControls`。在 `Advance` 推進關卡專屬動畫和規則。只有進入遊玩後才計時，手把選單鍵和 HUD 的暫停按鈕共用同一流程。用 `IsPlaying` 擋住非遊玩中的互動，用 `RecordMistake()` 和 `CompleteLevel()` 記錄結果；有部分配對時覆寫 `MatchedPairs`。要讓玩家看完解說再繼續時，覆寫 `NextLabel` 與 `OnNext`，並用 `IsClockRunning` 停住倒數。過關後要展示獎勵文物時，覆寫 `HasReward`、`PrepareReward` 與 `ShowReward`，看完後呼叫 `ShowScore()` 顯示得分。過關順序一律是先看文物，再看分數。
 
 共用控制器會呼叫團隊的 `LevelSession.Report`，並在按繼續時呼叫 `Exit`。重試使用 `LevelSession.Retry` 重新載入關卡。暫停時選擇離開會以未通關回報本次進度。需自行管理流程的關卡也可只呼叫面板 API。
 

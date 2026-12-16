@@ -172,7 +172,16 @@ namespace XunJiYiDa.Levels.Dig.XR
                 exhibit.Show(index, readingEyes + readingForward * exhibitDistance + Vector3.up * (ExhibitLift() - exhibitBelowEyes), readingEyes);
             if (index > 0) ViewButton("上一頁", () => ShowKnowledge(index - 1));
             if (index + 1 < flow.Knowledge.Count) ViewButton("下一頁", () => ShowKnowledge(index + 1));
-            else panel.AddButton("完成關卡", Continue);
+            else ViewButton("看分數", ShowScore);
+        }
+
+        /// <summary>文物都看完後才顯示得分，再離開本關。</summary>
+        void ShowScore()
+        {
+            if (exhibit != null) exhibit.Hide();
+            panel.ClearButtons();
+            SetText("通關", $"本關得分 {flow.Result.Score.Total} 分");
+            panel.AddButton("繼續", Continue);
         }
 
         void OnFeedback(int zone, DigBrushFeedback feedback)
@@ -200,12 +209,12 @@ namespace XunJiYiDa.Levels.Dig.XR
                     successPanelAt = Time.unscaledTime + .5f;
                     panel.ClearButtons();
                 }
-                // 保留原有0.5秒過渡；收起探坑並宣布成功，按下按鈕才開始介紹文物。得分交給最後統一結算。
+                // 保留原有0.5秒過渡；收起探坑並宣布成功，按下按鈕才開始介紹文物，看完文物再顯示得分。
                 if (Time.unscaledTime < successPanelAt) return;
                 shownState = DigChallengeState.Succeeded;
                 if (exhibit != null) exhibit.HideLevel();
                 auxiliaryPage = true;
-                SetText("考古成功！", $"三件文物都順利出土了！\n剩餘 {Math.Ceiling(flow.Result.RemainingTime)} 秒　損傷 {flow.Result.DamageCount}/3");
+                SetText("考古成功！", "三件文物都順利出土了！");
                 ViewButton("查看文物", () => ShowKnowledge(0));
                 return;
             }

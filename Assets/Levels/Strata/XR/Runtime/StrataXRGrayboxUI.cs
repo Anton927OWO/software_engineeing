@@ -43,11 +43,19 @@ namespace XunJiYiDa.Levels.Strata.XR
             Text($"{controller.Content.Card(index).Title}　{index + 1}／3", controller.Content.ExhibitText(index));
             if (index > 0) Navigate("上一頁", () => ShowKnowledge(index - 1));
             if (index < 2) Navigate("下一頁", () => ShowKnowledge(index + 1));
-            else panel.AddButton("完成關卡", () => controller.Continue());
+            else Navigate("看分數", ShowScore);
             if (exhibit == null) return;
             var viewer = MRCore.Instance != null && MRCore.Instance.Head != null
                 ? MRCore.Instance.Head.position : transform.TransformPoint(new Vector3(0, .4f, -.5f));
             exhibit.Show(index, transform.TransformPoint(exhibitPosition), viewer);
+        }
+        /// <summary>文物都看完後才顯示得分，再離開本關。</summary>
+        void ShowScore()
+        {
+            if (exhibit != null) exhibit.Hide();
+            panel.ClearButtons();
+            Text("通關", $"本關得分 {controller.Result.Score.Total} 分");
+            panel.AddButton("繼續", () => controller.Continue());
         }
         void Refresh()
         {
@@ -87,7 +95,7 @@ namespace XunJiYiDa.Levels.Strata.XR
                     panel.AddButton("絕對不可能有文物", () => controller.AnswerObservation(false));
                     return;
                 case StrataPhase.ObservationReveal: panel.AddButton("修復陶片", () => controller.Next()); break;
-                case StrataPhase.PatternReveal: panel.AddButton(rule.PatternCount == 3 ? "看結果" : "下一塊", () => controller.Next()); break;
+                case StrataPhase.PatternReveal: panel.AddButton(rule.PatternCount == 3 ? "完成修復" : "下一塊", () => controller.Next()); break;
             }
             panel.AddButton("暫停", () => controller.SetPaused(true));
         }
@@ -112,7 +120,7 @@ namespace XunJiYiDa.Levels.Strata.XR
             {
                 case StrataPhase.Ready: return "按住側鍵拿起文物，\n放開側鍵放進對應的土層。\n歸層後回答一題，再修復三塊陶片。";
                 case StrataPhase.Paused: return "遊戲時間已暫停。";
-                case StrataPhase.Succeeded: return $"文物都歸位，陶片也修好了！\n本關得分 {controller.Result.Score.Total} 分";
+                case StrataPhase.Succeeded: return "文物都歸位，陶片也修好了！";
                 case StrataPhase.TimedOut:
                 case StrataPhase.Abandoned:
                     return $"歸層 {rule.LayerCount}／3　修復 {rule.PatternCount}／3\n本關得分 {controller.Result.Score.Total} 分";

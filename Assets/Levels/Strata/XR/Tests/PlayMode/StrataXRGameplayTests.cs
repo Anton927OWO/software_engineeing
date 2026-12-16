@@ -88,12 +88,14 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
             Assert.That(c.Result.Score.ClearBonus,Is.EqualTo(1000)); Assert.That(c.Result.Reward,Is.EqualTo(ArtifactId.PotteryJar)); Fits();
             for(int card=0;card<3;card++)
             {
-                if(card==0) { Assert.That(Text(), Does.Contain("本關得分 "+c.Result.Score.Total)); Click("查看文物"); } else Click("下一頁");
+                Assert.That(Text(), Does.Not.Contain("本關得分"),"先看文物，再看分數"); if(card==0) Click("查看文物"); else Click("下一頁");
                 yield return null;
                 Assert.That(Text(), Does.Contain(c.Content.Card(card).Title));
                 var exhibit=ui.GetComponentInChildren<ArtifactExhibit>(true);
                 Assert.IsTrue(exhibit.IsLevelHidden); Assert.That(exhibit.Index,Is.EqualTo(card)); Fits();
             }
+            Click("看分數"); yield return null;
+            Assert.That(Text(), Does.Contain("本關得分 "+c.Result.Score.Total)); Assert.That(ui.GetComponentInChildren<ArtifactExhibit>(true).Index,Is.EqualTo(-1)); Fits();
             Assert.IsTrue(c.Continue()); Assert.IsFalse(c.Continue()); Assert.IsFalse(LevelSession.IsActive); yield return null;
         }
         [UnityTest] public IEnumerator WrongLayerSterileLayerAndPatternEjectCountOnlyOneEach()

@@ -1,99 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using UnityEditor;
+using TrackingNIU.XR.Editor;
 using UnityEngine;
 
 namespace XunJiYiDa.Levels.Strata.XR.Editor
 {
-    /// <summary>產生模型時共用的網格、貼圖與材質存檔。重複執行會更新同一份資產，不會換 GUID。</summary>
+    /// <summary>這關產生模型時共用的取色與雜訊工具；存檔交給 GeneratedModelUtility。</summary>
     static class StrataMeshUtility
     {
         public const string Folder = "Assets/Levels/Strata/XR/GeneratedModels/";
 
         public static Mesh SaveMesh(string name, List<Vector3> vertices, List<Vector2> uvs, List<int> triangles, List<Vector3> normals = null)
-        {
-            string path = Folder + name + ".asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            bool isNew = mesh == null;
-            if (isNew) mesh = new Mesh();
-            // 明確清空再寫入；直接複製序列化資料時，頂點數改變會畫出舊的 GPU 緩衝區。
-            mesh.Clear();
-            mesh.name = name;
-            mesh.indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
-            if (normals != null) mesh.SetNormals(normals); else mesh.RecalculateNormals();
-            mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
-            if (isNew) AssetDatabase.CreateAsset(mesh, path); else EditorUtility.SetDirty(mesh);
-            return mesh;
-        }
-
+            => GeneratedModelUtility.SaveMesh(Folder + name, vertices, uvs, triangles, normals);
         public static GameObject SavePrefab(string name, Mesh mesh, Material material)
-        {
-            var go = new GameObject(name);
-            try
-            {
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = material;
-                return PrefabUtility.SaveAsPrefabAsset(go, Folder + name + ".prefab");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
-        }
-
+            => GeneratedModelUtility.SavePrefab(Folder + name, mesh, material);
         public static Texture2D SaveTexture(string name, Color[] pixels, int width, int height, bool normal)
-        {
-            string path = Folder + name + ".png";
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            texture.SetPixels(pixels); texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            importer.sRGBTexture = !normal;
-            importer.mipmapEnabled = true;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.maxTextureSize = 2048;
-            importer.anisoLevel = 4;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
-        /// <summary>由高度（公尺）算出切線空間法線貼圖。</summary>
+            => GeneratedModelUtility.SaveTexture(Folder + name, pixels, width, height, normal);
         public static Texture2D SaveNormals(string name, float[] heights, int width, int height, float metresX, float metresY)
-        {
-            var pixels = new Color[heights.Length];
-            float dx = metresX / width, dy = metresY / height;
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                int x0 = Mathf.Max(0, x - 1), x1 = Mathf.Min(width - 1, x + 1), y0 = Mathf.Max(0, y - 1), y1 = Mathf.Min(height - 1, y + 1);
-                float sx = (heights[y * width + x1] - heights[y * width + x0]) / ((x1 - x0) * dx);
-                float sy = (heights[y1 * width + x] - heights[y0 * width + x]) / ((y1 - y0) * dy);
-                var n = new Vector3(-sx, -sy, 1).normalized;
-                pixels[y * width + x] = new Color(n.x * .5f + .5f, n.y * .5f + .5f, n.z * .5f + .5f);
-            }
-            return SaveTexture(name, pixels, width, height, true);
-        }
-
+            => GeneratedModelUtility.SaveNormals(Folder + name, heights, width, height, metresX, metresY);
         public static Material SaveMaterial(string name, Texture2D surface, Texture2D normals, float smoothness, Color tint)
-        {
-            string path = Folder + name + ".mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_BaseColor", tint);
-            material.SetTexture("_BaseMap", surface);
-            material.SetTexture("_BumpMap", normals);
-            if (normals != null) material.EnableKeyword("_NORMALMAP"); else material.DisableKeyword("_NORMALMAP");
-            material.SetFloat("_Smoothness", smoothness);
-            material.SetFloat("_Metallic", 0);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
+            => GeneratedModelUtility.SaveMaterial(Folder + name, surface, normals, smoothness, tint);
 
         /// <summary>讀取原圖並縮放；不更動原圖的匯入設定。</summary>
         public static Color[] LoadPixels(string path, int width, int height, float bottom = 0, float top = 1)

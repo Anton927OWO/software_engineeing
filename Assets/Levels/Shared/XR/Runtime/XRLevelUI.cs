@@ -62,6 +62,15 @@ namespace XunJiYiDa.Levels.Shared.XR
                 Button("重試", onRetry);
         }
 
+        /// <summary>自訂內容與按鈕的頁面，例如過關後的文物展示。position 是面板下緣中心，預設和其他頁相同。</summary>
+        public void ShowPage(string header, string message, Vector3? position, params (string label, Action action)[] buttons)
+        {
+            Open(Page.Result, header, message);
+            panel.transform.localPosition = position ?? panelPosition;
+            foreach (var (label, action) in buttons)
+                Button(label, action);
+        }
+
         public void Hide()
         {
             revision++;
@@ -74,6 +83,7 @@ namespace XunJiYiDa.Levels.Shared.XR
         {
             if (panel == null)
                 panel = WorldPanel.Create(transform, panelPosition);
+            panel.transform.localPosition = panelPosition;
             page = next;
             revision++;
             panel.ClearButtons();

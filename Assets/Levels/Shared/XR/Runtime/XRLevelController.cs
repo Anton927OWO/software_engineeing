@@ -14,6 +14,7 @@ namespace XunJiYiDa.Levels.Shared.XR
         private LevelContext context;
         private bool transitioning;
         private bool controlsDirty;
+        private ScoreBreakdown score;
         protected LevelSession Attempt { get; private set; }
         protected LevelContext Context => context;
         protected bool IsPlaying => !transitioning && Attempt != null && Attempt.CanInteract;
@@ -88,6 +89,16 @@ namespace XunJiYiDa.Levels.Shared.XR
         protected abstract void SetPlayControls(bool enabled);
         protected virtual void Advance(float seconds) { }
         protected virtual void OnNext() { }
+        /// <summary>過關後要先展示獎勵文物再看分數時傳回 true。</summary>
+        protected virtual bool HasReward => false;
+        /// <summary>展示文物之前呼叫，用來收起桌上的關卡內容。</summary>
+        protected virtual void PrepareReward() { }
+        /// <summary>展示文物。看完後要呼叫 ShowScore。</summary>
+        protected virtual void ShowReward() { }
+        /// <summary>文物看完後的得分頁。</summary>
+        protected void ShowScore()
+            => ui.ShowPage("通關", score.IsScored ? $"本關得分 {score.Total} 分" : "", null, ("繼續", Continue), ("重試", Retry));
+        protected XRLevelUI UI => ui;
 
         private void TogglePause()
         {
@@ -126,11 +137,17 @@ namespace XunJiYiDa.Levels.Shared.XR
         private void Report(LevelResult result)
         {
             var payload = Payload(result.Success);
-            var score = TeamSession.Report(payload);
+            score = TeamSession.Report(payload);
+            if (payload.Cleared && HasReward)
+            {
+                PrepareReward();
+                ShowReward();
+                return;
+            }
             ui.ShowResult(payload, score, Continue, Retry, Knowledge);
         }
 
-        private void Continue()
+        protected void Continue()
         {
             if (transitioning)
                 return;
