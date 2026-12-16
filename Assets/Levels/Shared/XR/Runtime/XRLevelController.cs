@@ -23,6 +23,10 @@ namespace XunJiYiDa.Levels.Shared.XR
         protected abstract string Message { get; }
         protected abstract string Knowledge { get; }
         protected virtual int MatchedPairs => 0;
+        /// <summary>看解說或播動畫時傳回 false，不扣玩家的作答時間。</summary>
+        protected virtual bool IsClockRunning => true;
+        /// <summary>有文字時，HUD 會多一個按鈕讓玩家決定何時往下走。</summary>
+        protected virtual string NextLabel => null;
 
         protected void Start()
         {
@@ -61,7 +65,8 @@ namespace XunJiYiDa.Levels.Shared.XR
                 return;
 
             var seconds = Time.unscaledDeltaTime;
-            Attempt.Tick(seconds);
+            if (IsClockRunning)
+                Attempt.Tick(seconds);
             if (IsPlaying)
                 Advance(seconds);
             if (IsPlaying)
@@ -82,6 +87,7 @@ namespace XunJiYiDa.Levels.Shared.XR
         protected abstract void Prepare();
         protected abstract void SetPlayControls(bool enabled);
         protected virtual void Advance(float seconds) { }
+        protected virtual void OnNext() { }
 
         private void TogglePause()
         {
@@ -105,7 +111,8 @@ namespace XunJiYiDa.Levels.Shared.XR
         }
 
         private void RefreshHud()
-            => ui.ShowHud(context, Attempt.RemainingTime, Attempt.MistakeCount, Progress, Message, TogglePause);
+            => ui.ShowHud(context, Attempt.RemainingTime, Attempt.MistakeCount, Progress, Message, TogglePause,
+                NextLabel, OnNext);
 
         private TeamResult Payload(bool cleared)
             => new TeamResult

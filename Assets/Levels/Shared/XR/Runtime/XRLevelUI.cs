@@ -18,6 +18,7 @@ namespace XunJiYiDa.Levels.Shared.XR
         private string title;
         private string body;
         private Action hudPause;
+        private string hudNext;
 
         public void ShowIntro(LevelContext context, Action onStart, string instructions = "")
         {
@@ -26,17 +27,20 @@ namespace XunJiYiDa.Levels.Shared.XR
         }
 
         public void ShowHud(LevelContext context, float time, int mistakes, string progress,
-            string message, Action onPause = null)
+            string message, Action onPause = null, string nextLabel = null, Action onNext = null)
         {
             var header = XRHud.Title(context, time, mistakes, progress);
-            if (page == Page.Hud && hudPause == onPause)
+            if (page == Page.Hud && hudPause == onPause && hudNext == nextLabel)
             {
                 SetText(header, message);
                 return;
             }
 
             hudPause = onPause;
+            hudNext = nextLabel;
             Open(Page.Hud, header, message);
+            if (!string.IsNullOrEmpty(nextLabel))
+                Button(nextLabel, onNext);
             if (onPause != null)
                 Button("暫停", onPause);
         }
