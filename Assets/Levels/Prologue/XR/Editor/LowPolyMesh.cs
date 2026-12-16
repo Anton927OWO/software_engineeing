@@ -104,18 +104,19 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             }
         }
 
-        public Mesh ToMesh(string name)
+        public void Fill(Mesh mesh, string name)
         {
-            var mesh = new Mesh { name = name };
-            if (_vertices.Count > 65535)
-                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            // 明確清空再寫入；直接複製序列化資料時，頂點數改變會畫出舊的 GPU 緩衝區。
+            mesh.Clear();
+            mesh.name = name;
+            mesh.indexFormat = _vertices.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(_vertices);
             mesh.SetNormals(_normals);
             mesh.subMeshCount = _triangles.Count;
             for (var i = 0; i < _triangles.Count; i++)
                 mesh.SetTriangles(_triangles[i], i);
             mesh.RecalculateBounds();
-            return mesh;
+            mesh.UploadMeshData(false);
         }
 
         List<int> Group(Material m)

@@ -9,7 +9,7 @@ using static TrackingNIU.XR.Editor.XRSceneBuildUtility;
 namespace XunJiYiDa.Levels.Prologue.XR.Editor
 {
     /// <summary>
-    /// 產生序章 MR 場景 L_Prologue_XR：立體校園地圖、三個地點、三本書與書箱。
+    /// 產生序章 MR 場景 L_Prologue_XR：立體校園地圖、三個地點、三本會翻開的故事書與書箱。
     /// 可以重複執行，會覆蓋場景與 Models 底下的模型。
     /// </summary>
     public static class PrologueXRSceneBuilder
@@ -18,35 +18,33 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
         const string ScenePath = Folder + "/L_Prologue_XR.unity";
         const string MaterialFolder = Folder + "/Materials";
 
-        static readonly Vector3 BookSize = new Vector3(0.046f, 0.06f, 0.0135f);   // 寬、高、厚
-
         sealed class Spot
         {
-            public string Id, Name, BookName, BookHex, TextHex, Title, Body;
+            public string Id, Name, BookHex, TextHex, Title, Body;
             public Vector2 Pin;   // CampusMap.png 的座標
         }
 
-        // 地點與座標沿用 2D 版（PrologueCampusMapBuilder）；知識卡是它的精簡版，校對內容時兩邊要一起改。
-        // 標題在 10 字內，內文每行 21 字內並自行換行，避免面板自動斷行留下孤字。
+        // 地點與座標沿用 2D 版（PrologueCampusMapBuilder）；書頁內容是它的精簡版，校對內容時兩邊要一起改。
+        // 標題在 8 字內，內文最多 6 行、每行 11 字內並自行換行，一行會依序浮現。
         static readonly Spot[] s_spots =
         {
             new Spot
             {
-                Id = "red", BookName = "紅色", BookHex = "#B8322A", TextHex = "#D9483B",
+                Id = "red", BookHex = "#B8322A", TextHex = "#D9483B",
                 Name = "校門口", Pin = new Vector2(1098, 489), Title = "百年農林的起點",
-                Body = "宜大的前身是日治時期設立的農林學校，\n從培育農業人才，發展成今天的綜合大學。\n2026 年，宜大迎來創校一百週年。",
+                Body = "宜大的前身，\n是日治時期的農林學校。\n從培育農業人才，\n發展成今天的綜合大學。\n2026 年，\n迎來創校一百週年。",
             },
             new Spot
             {
-                Id = "blue", BookName = "藍色", BookHex = "#27508C", TextHex = "#3D7CC9",
+                Id = "blue", BookHex = "#27508C", TextHex = "#3D7CC9",
                 Name = "噶瑪蘭文化廊道", Pin = new Vector2(818, 690), Title = "蘭陽平原的主人",
-                Body = "噶瑪蘭族很早就生活在蘭陽平原，\n沿著河流與海岸建立聚落，稱為「社」。\n他們擅長捕魚、種稻，也以香蕉絲織布聞名。",
+                Body = "噶瑪蘭族很早就生活\n在蘭陽平原。\n他們沿著河海建立聚落，\n稱為「社」。\n擅長捕魚、種稻，\n也以香蕉絲織布聞名。",
             },
             new Spot
             {
-                Id = "yellow", BookName = "黃色", BookHex = "#E2A91C", TextHex = "#C99A1E",
+                Id = "yellow", BookHex = "#E2A91C", TextHex = "#C99A1E",
                 Name = "萬斌廳", Pin = new Vector2(924, 491), Title = "從土裡讀歷史",
-                Body = "宜大校園底下有一座「宜蘭農校遺址」，\n出土了陶罐、瑪瑙珠與金屬飾品等文物。\n土層越深，年代通常越久遠。",
+                Body = "宜大校園底下，\n有「宜蘭農校遺址」。\n出土了陶罐、瑪瑙珠\n與金屬飾品等文物。\n土層越深，\n年代通常越久遠。",
             },
         };
 
@@ -60,7 +58,7 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             AddTestLauncher(root, LevelId.Prologue);
 
             var map = CampusMapModel.Build(root);
-            var socket = BuildBookBox(root, out var slots);
+            var box = BuildBookBox(root, out var slots);
             var landmarks = s_spots.Select(spot => BuildLandmark(root, spot)).ToArray();
 
             var controllerGo = new GameObject("PrologueXRController");
@@ -72,12 +70,14 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
 
             SetRefs(controller, "landmarks", landmarks);
             SetRefs(controller, "boxSlots", slots);
-            SetRef(controller, "bookBox", socket);
+            SetRef(controller, "bookBox", box);
             SetRef(controller, "mapModel", map);
             SetRef(controller, "sfx", sfx);
             SetRef(controller, "clickClip", LoadClip("select_001"));
             SetRef(controller, "correctClip", LoadClip("drop_001"));
             SetRef(controller, "completeClip", LoadClip("confirmation_001"));
+            SetRef(controller, "openClip", LoadClip("maximize_006", SharedSounds));
+            SetRef(controller, "closeClip", LoadClip("minimize_006", SharedSounds));
 
             AssetDatabase.SaveAssets();
             SaveScene(scene, ScenePath);
@@ -114,14 +114,10 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             touch.AddComponent<SphereCollider>().radius = 0.028f;
             var poke = MakePokeTarget(touch);
 
-            var book = BuildBook(root, spot, go.transform.localPosition + new Vector3(0f, 0.045f, 0f));
+            var book = StoryBookBuilder.Build(root, spot.Id, spot.Name, spot.BookHex, spot.TextHex, spot.Title, spot.Body.Split('\n'));
 
             var landmark = go.AddComponent<CampusLandmark>();
             SetString(landmark, "displayName", spot.Name);
-            SetString(landmark, "cardTitle", spot.Title);
-            SetString(landmark, "cardBody", spot.Body);
-            SetString(landmark, "bookName", spot.BookName);
-            SetString(landmark, "bookColorHex", spot.TextHex);
             SetRef(landmark, "book", book);
             SetRef(landmark, "pokeTarget", poke);
             SetRef(landmark, "pin", pin.transform);
@@ -145,53 +141,8 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             return sign;
         }
 
-        static XRGrabbable BuildBook(Transform root, Spot spot, Vector3 position)
-        {
-            var cover = GetOrCreateMaterial($"{MaterialFolder}/Book_{char.ToUpper(spot.Id[0])}{spot.Id.Substring(1)}.mat", Hex(spot.BookHex));
-            var pages = GetOrCreateMaterial(MaterialFolder + "/Book_Pages.mat", Hex("#F3E6C8"));
-            var gold = GetOrCreateMaterial(MaterialFolder + "/Book_Gold.mat", Hex("#E6B54A"));
-            gold.SetFloat("_Metallic", 0.4f);
-            gold.SetFloat("_Smoothness", 0.5f);
-
-            var mesh = new LowPolyMesh();
-            Vector3 half = BookSize / 2f;
-            const float board = 0.0018f;
-            // 書背在 -X，封面朝 -Z。
-            mesh.Box(cover, new Vector3(-half.x, -half.y, -half.z), new Vector3(half.x, half.y, -half.z + board), true);
-            mesh.Box(cover, new Vector3(-half.x, -half.y, half.z - board), new Vector3(half.x, half.y, half.z), true);
-            mesh.Box(cover, new Vector3(-half.x - 0.0012f, -half.y, -half.z), new Vector3(-half.x + board, half.y, half.z), true);
-            mesh.Box(pages, new Vector3(-half.x + board, -half.y + 0.002f, -half.z + board), new Vector3(half.x - 0.002f, half.y - 0.002f, half.z - board), true);
-
-            // 書背的金色橫帶
-            foreach (var y in new[] { -0.021f, -0.009f, 0.009f, 0.021f })
-                mesh.Box(gold, new Vector3(-half.x - 0.0016f, y - 0.0009f, -half.z - 0.0003f), new Vector3(-half.x + 0.002f, y + 0.0009f, half.z + 0.0003f), true);
-
-            // 封面、封底的金色邊框與中央菱形
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var z0 = side < 0f ? -half.z - 0.0003f : half.z;
-                var z1 = z0 + 0.0003f;
-                float l = -half.x + 0.0055f, r = half.x - 0.0035f, b = -half.y + 0.004f, t = half.y - 0.004f, w = 0.0009f;
-                mesh.Box(gold, new Vector3(l, b, z0), new Vector3(r, b + w, z1), true);
-                mesh.Box(gold, new Vector3(l, t - w, z0), new Vector3(r, t, z1), true);
-                mesh.Box(gold, new Vector3(l, b + w, z0), new Vector3(l + w, t - w, z1), true);
-                mesh.Box(gold, new Vector3(r - w, b + w, z0), new Vector3(r, t - w, z1), true);
-                var z = side < 0f ? z0 : z1;
-                Vector3 up = new Vector3(0.001f, 0.013f, z), down = new Vector3(0.001f, -0.013f, z),
-                    left = new Vector3(-0.0075f, 0f, z), right = new Vector3(0.0095f, 0f, z);
-                if (side < 0f) mesh.Quad(gold, left, up, right, down);
-                else mesh.Quad(gold, left, down, right, up);
-            }
-
-            var book = CampusMapModel.CreateModel("Book_" + spot.Id, root, mesh);
-            book.transform.localPosition = position;
-            book.transform.localRotation = Quaternion.Euler(12f, 14f, 0f);
-            book.AddComponent<BoxCollider>().size = BookSize + new Vector3(0.012f, 0.012f, 0.016f);
-            return MakeGrabbable(book, spot.Id);
-        }
-
         /// <summary>「知識之林」的書箱，位置和 2D 地圖相同：圖資大樓西側的草坪。</summary>
-        static XRSnapSocket BuildBookBox(Transform root, out Transform[] slots)
+        static Transform BuildBookBox(Transform root, out Transform[] slots)
         {
             var wood = GetOrCreateMaterial(MaterialFolder + "/BookBox.mat", Hex("#A8703C"));
             var trim = GetOrCreateMaterial(MaterialFolder + "/BookBox_Trim.mat", Hex("#7B4E28"));
@@ -226,21 +177,19 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             {
                 slots[i] = new GameObject($"Slot_{i + 1}").transform;
                 slots[i].SetParent(box, false);
-                slots[i].localPosition = new Vector3((i - 1) * 0.0165f, 0.0035f + BookSize.y / 2f, 0f);
+                slots[i].localPosition = new Vector3((i - 1) * 0.0165f, 0.0035f + StoryBookBuilder.Size.y / 2f, 0f);
                 slots[i].localRotation = Quaternion.Euler(0f, -90f, 0f);   // 書背朝向玩家
             }
             Sign(box, "知識之林", 0.1f);
 
-            var socketGo = new GameObject("BoxSocket");
-            socketGo.transform.SetParent(box, false);
-            socketGo.transform.localPosition = new Vector3(0f, 0.045f, 0f);
-            // 能不能收由 PrologueXRController 判斷，插槽本身不鎖、可重複使用。
-            return MakeSocket(socketGo, 0.05f, null, lockOnAccept: false, singleUse: false);
+            return box;
         }
 
-        static AudioClip LoadClip(string name)
+        const string SharedSounds = "Assets/Common/audio/kenney_interface-sounds/Audio";
+
+        static AudioClip LoadClip(string name, string folder = "Assets/Levels/Prologue/Audio")
         {
-            var path = $"Assets/Levels/Prologue/Audio/{name}.ogg";
+            var path = $"{folder}/{name}.ogg";
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             if (clip == null)
                 Debug.LogWarning($"[序章 MR] 找不到音效 {path}");

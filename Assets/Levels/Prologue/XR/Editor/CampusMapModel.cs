@@ -143,19 +143,16 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
         {
             EnsureFolder(ModelFolder);
             var path = $"{ModelFolder}/{name}.asset";
-            var built = source.ToMesh(name);
+            // 沿用同一份資產以保留 GUID，重複建置時場景參照不會斷。
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh == null)
-            {
-                mesh = built;
+            var isNew = mesh == null;
+            if (isNew)
+                mesh = new Mesh();
+            source.Fill(mesh, name);
+            if (isNew)
                 AssetDatabase.CreateAsset(mesh, path);
-            }
             else
-            {
-                // 保留 GUID，重複建置時場景參照不會斷。
-                EditorUtility.CopySerialized(built, mesh);
-                Object.DestroyImmediate(built);
-            }
+                EditorUtility.SetDirty(mesh);
 
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);

@@ -17,6 +17,7 @@ using XunJiYiDa.Levels.Finale;
 using XunJiYiDa.Levels.Finale.XR;
 using XunJiYiDa.Levels.Junting;
 using XunJiYiDa.Levels.Junting.XR;
+using XunJiYiDa.Levels.Prologue.XR;
 using XunJiYiDa.Levels.Shared.XR;
 using XunJiYiDa.Levels.Timeline.XR;
 using XunJiYiDa.Levels.Train;
@@ -304,7 +305,77 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             Assert.That(exited.Cleared, Is.True);
         }
 
-        private IEnumerator Open(LevelId level, float time)
+        [UnityTest]
+        public IEnumerator PrologueBooksOpenRevealTextAndFlyIntoTheBox()
+        {
+            yield return Open(LevelId.Prologue, 0f, "下一步");
+            var controller = XRLevelRoot.Current.GetComponentInChildren<PrologueXRController>();
+            var landmarks = Field<CampusLandmark[]>(controller, "landmarks");
+            var slots = Field<Transform[]>(controller, "boxSlots");
+            Click("下一步");
+            Click("開始");
+            yield return new WaitForSecondsRealtime(1.2f);
+
+            var open = typeof(PrologueXRController).GetMethod("OpenBook", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (var i = 0; i < landmarks.Length; i++)
+            {
+                var book = landmarks[i].Book;
+                open.Invoke(controller, new object[] { landmarks[i] });
+                open.Invoke(controller, new object[] { landmarks[i] }); // 連碰兩次只能打開一本
+                yield return WaitFor(() => FindButton("全部顯示") != null);
+                Assert.That(FindButton("收進知識之林"), Is.Null, "內容還沒出現完不能收書");
+                Click("全部顯示");
+                yield return WaitFor(() => FindButton("收進知識之林") != null);
+                Assert.That(book.IsRevealed, Is.True);
+                foreach (var line in Field<TMPro.TMP_Text[]>(book, "lines"))
+                {
+                    line.ForceMeshUpdate();
+                    Assert.That(line.alpha, Is.EqualTo(1f));
+                    Assert.That(line.preferredWidth * 0.01f, Is.LessThan(0.222f), line.text + " 超出書頁");
+                }
+                Click("收進知識之林");
+                var slot = slots[i];
+                yield return WaitFor(() => book.transform.parent == slot);
+                Assert.That(Vector3.Distance(book.transform.position, slot.position), Is.LessThan(0.001f));
+                Assert.That(book.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "放進書箱時要縮回小書");
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            Assert.That(TeamSession.Result.Cleared, Is.True);
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FinalResultsCountUpThenShowTitleArtifactsAndButtons()
+        {
+            EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/Map_XR.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return WaitFor(() => FindButton("開始遊戲") != null, 8f);
+            var manager = GameManager.Instance;
+            var show = XRLevelRoot.Current.GetComponentInChildren<FinalResultsShow>(true);
+            Assert.That(Field<FinalResultsShow.Rank[]>(show, "ranks"), Has.Length.EqualTo(ScoreCalculator.TitleCount), "每種稱號都要有外觀");
+
+            manager.StartPreviewResults();
+            yield return null;
+            var total = manager.Run.TotalScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.That(PanelText(), Does.Not.Contain("總分 <mspace=.62em>" + total), "分數要從 0 往上跳");
+            Assert.That(FindButton("再玩一次"), Is.Null);
+            yield return WaitFor(() => show.IsFinished, 12f);
+            Assert.That(PanelText(), Does.Contain(total));
+            var plaque = Field<Transform>(show, "plaque");
+            Assert.That(plaque.gameObject.activeSelf, Is.True);
+            Assert.That(plaque.GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(manager.Run.Title));
+            Assert.That(show.GetComponentsInChildren<Transform>().Count(item => item.name == "Mount"), Is.EqualTo(manager.Run.CollectedArtifacts.Count));
+            Assert.That(FindButton("再玩一次"), Is.Not.Null);
+
+            manager.StartPreviewResults();
+            yield return null;
+            Click("跳過動畫");
+            Assert.That(show.IsFinished, Is.True);
+            Assert.That(PanelText(), Does.Contain(manager.Run.TotalScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)));
+            Object.Destroy(manager.gameObject);
+        }
+
+        private IEnumerator Open(LevelId level, float time, string firstButton = "開始")
         {
             exited = null;
             TeamSession.Begin(new LevelContext(LevelCatalog.Get(level), isTestRun: true, timeLimitOverride: time),
@@ -312,7 +383,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var folder = level == LevelId.Deer ? "Junting" : level.ToString();
             var path = $"Assets/Levels/{folder}/XR/L_{level}_XR.unity";
             EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
-            yield return WaitFor(() => FindButton("開始") != null, 8f);
+            yield return WaitFor(() => FindButton(firstButton) != null, 8f);
         }
 
         private static void Drop(XRSnapSocket socket, XRGrabbable card, float x = 0f)
