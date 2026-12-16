@@ -116,3 +116,15 @@ MRCore.MenuPressed += OnMenu;
 | `Editor/` | 選單 2、3 與 `XRSceneBuildUtility` |
 | `Tests/Editor/` | EditMode 測試 |
 | `Resources/TrackingNIU/` | 選單 3 產生的 prefab |
+
+## 共用文物模型（`Artifacts/`）
+
+多個關卡都會展示的文物放在 `Assets/Common/XR/Artifacts/`，關卡之間不用互相引用。模型的 +Y 是正面、+Z 是上方。
+
+| 檔案 | 產生工具 | 使用的關卡 |
+|---|---|---|
+| `GoldenCarpWeave` | `Junting/XR/Editor/GoldenCarpBuilder` | 草澤擋鹿、終章 |
+| `DigGoldFoil3D`、`DigAgateBead3D`、`DigPotteryFragment3D` | `Dig/XR/Editor/DigArtifactArtBuilder` | 考古小隊、終章 |
+| `WoodenDiscCarved` | `Finale/XR/Editor/WoodenDiscBuilder` | 終章 |
+
+文物背面沒有插圖可以參考，是推定外觀。

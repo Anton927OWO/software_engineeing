@@ -17,7 +17,7 @@ public static class DigReferenceModelBuilder
  static Mesh SaveMesh(string name,List<Vector3> v,List<Vector2> uv,List<int> face,List<int> side){var m=new Mesh{name=name};m.SetVertices(v);m.SetUVs(0,uv);m.subMeshCount=2;m.SetTriangles(face,0);m.SetTriangles(side,1);m.RecalculateNormals();m.RecalculateBounds();if(m.triangles.Length/3>5000)throw new Exception(name+"超過5000面");string p=folder+"/"+name+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(p);if(old==null)AssetDatabase.CreateAsset(m,p);else{old.Clear();old.vertices=m.vertices;old.uv=m.uv;old.subMeshCount=2;old.SetTriangles(m.GetTriangles(0),0);old.SetTriangles(m.GetTriangles(1),1);old.RecalculateNormals();old.RecalculateBounds();old.UploadMeshData(false);EditorUtility.SetDirty(old);UnityEngine.Object.DestroyImmediate(m);m=old;}return m;}
  static GameObject Prefab(string name,Mesh mesh,Material front,Material edge){var go=new GameObject(name);try{go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterials=new[]{front,edge};return PrefabUtility.SaveAsPrefabAsset(go,folder+"/"+name+".prefab");}finally{UnityEngine.Object.DestroyImmediate(go);}}
  /// <summary>surface 是已把邊緣顏色外推的插圖，避免斷面與輪廓取到透明像素的雜色。width 對應整張插圖的寬度。</summary>
- public static GameObject Fragment(string name,string image,float width,float thickness,Texture2D surface,bool brick=false){Init("Dig");var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(image);if(sprite==null)throw new Exception(image);var sv=sprite.vertices;var st=sprite.triangles;var su=sprite.uv;
+ public static GameObject Fragment(string name,string image,float width,float thickness,Texture2D surface,bool brick=false){Init("Dig");folder=TrackingNIU.XR.Editor.GeneratedModelUtility.ArtifactFolder.TrimEnd('/');var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(image);if(sprite==null)throw new Exception(image);var sv=sprite.vertices;var st=sprite.triangles;var su=sprite.uv;
  // 原圖透明邊緣含許多孤立小島；只將最大面積的連通主體建成立體外觀。
  // 此處不修改原圖或規則遮罩。
  var parents=Enumerable.Range(0,sv.Length).ToArray();Func<int,int> find=null;find=i=>parents[i]==i?i:(parents[i]=find(parents[i]));
@@ -55,7 +55,7 @@ float minx=sv.Min(p=>p.x),maxx=sv.Max(p=>p.x),miny=sv.Min(p=>p.y),maxy=sv.Max(p=
  var scene=EditorSceneManager.OpenScene("Assets/Levels/Dig/XR/L_Dig_XR.unity");System.IO.File.Copy(scene.path,"Logs/ModelUpgrade/Dig-before.unity",true);
  var root=scene.GetRootGameObjects().Single(r=>r.GetComponent<TrackingNIU.XR.XRLevelRoot>()!=null);
  var slots=root.GetComponentsInChildren<XunJiYiDa.Levels.Dig.XR.DigModelSlot>(true);
- var artifacts=DigArtifactArtBuilder.BuildAll();
+ var artifacts=DigArtifactArtBuilder.BuildAll();Init("Dig");
  for(int i=0;i<3;i++){
   var slot=slots.Single(v=>v.name=="ArtifactModelSlot_"+i);var model=artifacts[i];if(model==null)throw new Exception("缺少文物模型");
   var config=new SerializedObject(slot);config.FindProperty("modelPrefab").objectReferenceValue=model;config.FindProperty("modelRotation").vector3Value=Vector3.zero;config.FindProperty("placeholder").objectReferenceValue=slot.transform.Find("Graybox").gameObject;config.ApplyModifiedPropertiesWithoutUndo();

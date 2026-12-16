@@ -11,7 +11,7 @@ namespace XunJiYiDa.Levels.Junting.XR.Editor
     /// </summary>
     static class GoldenCarpBuilder
     {
-        const string Folder = "Assets/Levels/Junting/XR/GeneratedModels/";
+        const string Folder = GeneratedModelUtility.ArtifactFolder;
         const string Name = "GoldenCarpWeave";
         const float Size = .12f;
         const float WireRadius = .00052f;

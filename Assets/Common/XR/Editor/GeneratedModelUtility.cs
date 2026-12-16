@@ -11,6 +11,9 @@ namespace TrackingNIU.XR.Editor
     /// </summary>
     public static class GeneratedModelUtility
     {
+        /// <summary>多個關卡都會展示的文物放這裡，關卡之間才不用互相引用。</summary>
+        public const string ArtifactFolder = "Assets/Common/XR/Artifacts/";
+
         public static Mesh SaveMesh(string path, List<Vector3> vertices, List<Vector2> uvs, List<int> triangles, List<Vector3> normals = null)
         {
             string name = Path.GetFileName(path); path += ".asset"; EnsureFolder(path);

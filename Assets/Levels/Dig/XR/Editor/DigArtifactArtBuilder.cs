@@ -14,7 +14,7 @@ namespace XunJiYiDa.Levels.Dig.XR.Editor
     public static class DigArtifactArtBuilder
     {
         const string ArtFolder = "Assets/Levels/Dig/Art/";
-        const string Folder = "Assets/Levels/Dig/XR/GeneratedModels/";
+        const string Folder = TrackingNIU.XR.Editor.GeneratedModelUtility.ArtifactFolder;
         /// <summary>插圖邊長對應的公尺數，等於 DigContinuousLayout 的文物占地。</summary>
         const float Size = 160 * DigContinuousLayout.MetresPerUIUnit;
         const int TextureSize = 1024;
