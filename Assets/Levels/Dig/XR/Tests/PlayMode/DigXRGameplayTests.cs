@@ -165,9 +165,19 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             yield return new WaitForSecondsRealtime(.55f);
             Assert.IsFalse(ui.Panel.GetComponentsInChildren<Button>().Any(button => button.GetComponentInChildren<TMP_Text>().text == "繼續"),
                 "沿用2D知識卡完成後才繼續的UI入口。");
+            Assert.That(Text(), Does.Contain("考古成功"));
+            var exhibit = ui.GetComponentInChildren<DigArtifactExhibit>(true);
+            Assert.IsTrue(exhibit.IsPitHidden, "宣布成功時就要收起土層與刷子。");
+            Assert.IsFalse(controller.transform.root.GetComponentInChildren<DigSoilMeshView>().GetComponent<Renderer>().enabled);
+            Assert.That(exhibit.Index, Is.EqualTo(-1));
+            Click("查看文物"); yield return null;
+            var panelPosition = ui.Panel.transform.position;
             for (int i = 0; i < 3; i++)
             {
-                Assert.AreSame(flow.Knowledge.Get(i).Illustration, ui.GetComponent<DigXRKnowledgeIllustration>().Illustration);
+                Assert.That(exhibit.Index, Is.EqualTo(i));
+                Assert.IsTrue(exhibit.CurrentModel.GetComponentInChildren<Renderer>().enabled);
+                AssertExhibitAndTextInView(exhibit);
+                Assert.That(Vector3.Distance(panelPosition, ui.Panel.transform.position), Is.LessThan(.0001f), "展示面板不可跟著頭移動。");
                 Assert.That(Text(), Does.Contain(flow.Knowledge.Get(i).Body));
                 Assert.That(Text(), Does.Contain($"{i + 1}/3"));
                 Assert.IsFalse(ui.Panel.GetComponentsInChildren<Button>().Any(button =>
@@ -179,6 +189,14 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Assert.IsTrue(flow.HasExited);
             Assert.AreSame(frozen, flow.Result);
             Assert.IsFalse(flow.Continue());
+        }
+
+        void AssertExhibitAndTextInView(DigArtifactExhibit exhibit)
+        {
+            var head = MRCore.Instance.Head;
+            var panel = (RectTransform)ui.Panel.transform;
+            foreach (var point in new[] { exhibit.CurrentModel.transform.position, panel.TransformPoint(panel.rect.center) })
+                Assert.That(Vector3.Angle(head.forward, point - head.position), Is.LessThan(35f), "文物與說明要同時落在視野內。");
         }
 
         [UnityTest]

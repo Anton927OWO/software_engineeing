@@ -178,19 +178,6 @@ namespace XunJiYiDa.Levels.Dig.XR.Editor
             var ui = uiObject.AddComponent<DigXRGrayboxUI>();
             SetRef(ui, "flow", flow);
             SetVector3(ui, "panelPosition", new Vector3(0, .035f, .31f));
-            var illustration = uiObject.AddComponent<DigXRKnowledgeIllustration>();
-            var card = new GameObject("KnowledgeIllustrationCard");
-            card.transform.SetParent(uiObject.transform, false);
-            card.transform.localPosition = new Vector3(0, .12f, -.06f);
-            CreateBox("CardBacking", card.transform, Vector3.zero, new Vector3(.20f, .004f, .20f), bristles, false);
-            var picture = new GameObject("OriginalArtifactIllustration").AddComponent<SpriteRenderer>();
-            picture.transform.SetParent(card.transform, false);
-            picture.transform.localPosition = new Vector3(0, .003f, 0);
-            picture.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            SetRef(illustration, "picture", picture);
-            SetRef(illustration, "card", card);
-            SetRef(ui, "illustration", illustration);
-            card.SetActive(false);
             var audio = controllerObject.AddComponent<DigXRAudio>();
             SetRef(audio, "controller", controller);
             SetRef(audio, "flow", flow);
@@ -385,11 +372,19 @@ namespace XunJiYiDa.Levels.Dig.XR.Editor
             for (int i = 0; i < mask.Length; i++) mask[i] = true;
             var mesh = DigSoilMeshView.CreateMesh(new DigSoilGrid(Columns, Rows, Width, Depth, mask));
             if (existing == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
-            EditorUtility.CopySerialized(mesh, existing);
+            existing.Clear();
+            existing.indexFormat = mesh.indexFormat;
+            existing.vertices = mesh.vertices; existing.normals = mesh.normals; existing.uv = mesh.uv;
+            existing.triangles = mesh.triangles; existing.bounds = mesh.bounds;
+            existing.UploadMeshData(false);
+            EditorUtility.SetDirty(existing);
             UnityEngine.Object.DestroyImmediate(mesh);
             AssetDatabase.SaveAssetIfDirty(existing);
             return existing;
         }
+
+        /// <summary>土面外觀改變後重新產生場景預覽網格。</summary>
+        internal static void RefreshPreviewMesh() => PreviewMesh();
 
         static Material Material(string name, string hex) => GetOrCreateMaterial(Folder + "/Materials/" + name + ".mat", Hex(hex));
 

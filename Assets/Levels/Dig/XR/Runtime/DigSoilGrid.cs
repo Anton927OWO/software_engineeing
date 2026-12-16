@@ -14,6 +14,8 @@ namespace XunJiYiDa.Levels.Dig.XR
         internal void SetArtifactTops(double[] values) => artifactTops = values;
         double ArtifactTop(int index) => artifactTops == null ? (CoversArtifact(index) ? DigSoilProfile.ArtifactTop : DigSoilProfile.Bottom) : Math.Max(DigSoilProfile.Bottom, artifactTops[index]);
         public double SurfaceHeight(int index) => soil[index] <= .2 + 1e-9 ? DigSoilProfile.Bottom : Math.Max(DigSoilProfile.SoilHeight(soil[index], false), CoversArtifact(index) ? ArtifactTop(index) + .001 : DigSoilProfile.Bottom);
+        /// <summary>蓋住文物所需的最低土面；外觀的邊坡可以削到這個高度，不會提早露出文物。</summary>
+        internal double CoverHeight(int index) => ArtifactTop(index) + .001;
         bool[] hitMask;
         internal void SetHitMask(bool[] mask) => hitMask = mask;
         int[] areaWeights, visibleSamples;

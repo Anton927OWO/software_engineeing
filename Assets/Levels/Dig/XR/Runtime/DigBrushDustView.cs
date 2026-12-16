@@ -15,6 +15,7 @@ namespace XunJiYiDa.Levels.Dig.XR
         Vector3 lastTip;
         bool tracking;
         float nextEmission;
+        const int GrainsPerBurst = 8;
         readonly System.Random random = new System.Random(719);
 
         public void Configure(DigXRController owner, DigXRBrushSurface area, BrushTool tool, ParticleSystem effect)
@@ -46,25 +47,47 @@ namespace XunJiYiDa.Levels.Dig.XR
                 Vector3 origin = surface.transform.TransformPoint(point);
                 Vector3 direction = Vector3.ProjectOnPlane(motion, surface.transform.up).normalized;
                 // 文物上方不揚塵，讓露出與損傷紅閃清楚可見；不修改覆土。
-                int count = grid.CoversArtifact(row * grid.Columns + col) ? 0 : 2;
-                for (int i = 0; i < count; i++)
+                if (!grid.CoversArtifact(row * grid.Columns + col))
                 {
-                    float r = (float)random.NextDouble();
-                    var particle = new ParticleSystem.EmitParams
-                    {
-                        position = origin + surface.transform.right * ((r - .5f) * brush.Radius),
-                        velocity = direction * (.018f + r * .025f) + surface.transform.up * (.035f + r * .035f),
-                        startLifetime = .22f + r * .15f,
-                        startSize = .0012f + r * .0018f,
-                        startColor = Color.Lerp(new Color(.35f, .23f, .12f, .7f), new Color(.63f, .48f, .29f, .55f), r)
-                    };
-                    particles.Emit(particle, 1);
+                    // 細沙粒沿刷動方向散開，另外帶一點很淡的塵霧，讓沙粒之間不會顯得空。
+                    for (int i = 0; i < GrainsPerBurst; i++) EmitGrain(origin, direction);
+                    EmitHaze(origin, direction);
                 }
-                nextEmission = Time.time + .035f;
+                nextEmission = Time.time + .03f;
             }
             lastGrid = grid; lastChanged = grid.ChangedCells; lastContacts = surface.AcceptedContacts;
             lastTip = tip; tracking = true;
         }
+        void EmitGrain(Vector3 origin, Vector3 direction)
+        {
+            float spread = Next(), size = Next(), shade = Next();
+            var up = surface.transform.up;
+            var side = Vector3.Cross(up, direction);
+            particles.Emit(new ParticleSystem.EmitParams
+            {
+                position = origin + side * ((spread - .5f) * 1.6f * brush.Radius) + direction * ((Next() - .5f) * brush.Radius),
+                velocity = direction * (.02f + Next() * .05f) + side * ((spread - .5f) * .05f) + up * (.04f + Next() * .085f),
+                startLifetime = .2f + Next() * .22f,
+                // 平方分布：大多是細粉，少數是看得清楚的沙粒。
+                startSize = .0014f + size * size * .0026f,
+                startColor = Color.Lerp(new Color(.46f, .30f, .17f, 1f), new Color(1f, .90f, .70f, 1f), shade)
+            }, 1);
+        }
+
+        void EmitHaze(Vector3 origin, Vector3 direction)
+        {
+            particles.Emit(new ParticleSystem.EmitParams
+            {
+                position = origin + surface.transform.up * .003f,
+                velocity = direction * .02f + surface.transform.up * (.012f + Next() * .012f),
+                startLifetime = .35f + Next() * .2f,
+                startSize = .014f + Next() * .014f,
+                startColor = new Color(1f, .80f, .56f, .22f)
+            }, 1);
+        }
+
+        float Next() => (float)random.NextDouble();
+
         void OnDisable()
         {
             tracking = false;

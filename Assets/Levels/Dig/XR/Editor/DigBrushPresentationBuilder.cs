@@ -38,11 +38,13 @@ namespace XunJiYiDa.Levels.Dig.XR.Editor
             var floor=AssetDatabase.LoadAssetAtPath<Material>(folder+"CompactedEarth.mat");
             floor.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(imagePath));floor.SetColor("_BaseColor",Color.white);
             floor.SetTextureScale("_BaseMap",new Vector2(5,3));floor.SetFloat("_Smoothness",0);EditorUtility.SetDirty(floor);
-            string wallPath=folder+"SoilCutFace.mat";var wall=AssetDatabase.LoadAssetAtPath<Material>(wallPath);
-            if(wall==null){wall=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(wall,wallPath);}
-            wall.SetColor("_BaseColor",new Color(.36f,.245f,.15f));wall.SetFloat("_Smoothness",0);EditorUtility.SetDirty(wall);
             var ground=root.GetComponentInChildren<DigClearedGroundView>(true);
-            ground.GetComponent<MeshRenderer>().sharedMaterials=new[]{floor,wall};
+            ground.GetComponent<MeshRenderer>().sharedMaterials=new[]{floor};
+            // 沙土沒有光澤；原本的反光在坡面上會變成白色霧光。
+            var soil=root.GetComponentInChildren<DigSoilMeshView>(true);
+            var soilMaterial=soil.GetComponent<MeshRenderer>().sharedMaterial;
+            soilMaterial.SetFloat("_Smoothness",.04f);EditorUtility.SetDirty(soilMaterial);
+            DigXRSceneBuilder.RefreshPreviewMesh();
             ConfigureDust(root, folder);
             AssetDatabase.SaveAssets();
         }
@@ -89,7 +91,7 @@ namespace XunJiYiDa.Levels.Dig.XR.Editor
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             particles.useAutoRandomSeed = false; particles.randomSeed = 719;
             var main = particles.main;
-            main.playOnAwake = false; main.loop = false; main.maxParticles = 48;
+            main.playOnAwake = false; main.loop = false; main.maxParticles = 160;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = .045f; main.startSpeed = 0;
             var emission = particles.emission; emission.enabled = false;

@@ -93,7 +93,11 @@ namespace XunJiYiDa.Levels.Dig.XR.Tests
             for (int i = 0; i < 3; i++)
             {
                 var item = sourceEntries.GetArrayElementAtIndex(i);
-                Assert.That(content.Get(i).Body, Is.EqualTo(item.FindPropertyRelative("introduction").stringValue));
+                // MR 版說明是 2D 版的精簡版：最多兩行，每行不超過面板寬度，避免自動斷行留下孤字。
+                var lines = content.Get(i).Body.Split('\n');
+                Assert.That(lines.Length, Is.LessThanOrEqualTo(2));
+                Assert.That(lines.Max(line => line.Length), Is.LessThanOrEqualTo(21), content.Get(i).Title);
+                Assert.That(content.Get(i).Title + content.Get(i).Body, Does.Not.Contain("人臉"), "插圖上沒有人臉紋飾，說明不能提到。");
                 Assert.That(content.Get(i).Source, Is.EqualTo(item.FindPropertyRelative("source").stringValue));
                 Assert.IsNotNull(content.Get(i).Illustration);
             }
