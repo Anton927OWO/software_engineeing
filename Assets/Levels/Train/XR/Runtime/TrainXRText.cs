@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace XunJiYiDa.Levels.Train.XR
 {
-    /// <summary>車廂標籤與解說的斷行。題庫和 2D 版共用，所以斷行只寫在 MR 這裡。</summary>
+    /// <summary>車廂標籤的斷行。題庫和 2D 版共用，所以斷行只寫在 MR 這裡。</summary>
     public static class TrainXRText
     {
         /// <summary>車廂頂板一行最多放得下的字數。</summary>
@@ -26,13 +26,6 @@ namespace XunJiYiDa.Levels.Train.XR
         /// <summary>找不到斷行設定時傳回原文，由文字元件自動換行。</summary>
         public static string Label(string option)
             => option != null && Labels.TryGetValue(option, out var label) ? label : option;
-
-        /// <summary>在第一個逗號換行，避免面板自動斷行留下單獨一個字。</summary>
-        public static string Explanation(string text)
-        {
-            var comma = text.IndexOf('，');
-            return comma < 0 || comma == text.Length - 1 ? text : text.Insert(comma + 1, "\n");
-        }
 
         private static Dictionary<string, string> BuildLabels()
         {

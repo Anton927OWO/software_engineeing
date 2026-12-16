@@ -126,7 +126,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
                     Is.EqualTo("Assets/Levels/Shared/Prefabs/SharedLevelRoot.prefab"));
                 Assert.That(controller.Definition, Is.Not.Null, "Scene creation must retain its Timeline definition.");
                 Assert.That(controller.Definition.LevelId, Is.EqualTo("Timeline"));
-                Assert.That(controller.Definition.DurationSeconds, Is.EqualTo(45));
+                Assert.That(controller.Definition.DurationSeconds, Is.EqualTo(90));
                 Assert.That(controller.Definition.MistakeLimit, Is.Zero);
                 Assert.That(controller.Definition.ShowIntroduction, Is.True);
                 Assert.That(controller.GetComponent<LevelResultRelay>(), Is.Not.Null);

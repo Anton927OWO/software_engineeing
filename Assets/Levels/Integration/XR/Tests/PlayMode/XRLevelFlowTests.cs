@@ -87,6 +87,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             yield return WaitFor(() => Attempt(controller).MistakeCount == 1, message: "錯誤插槽應記錄一次失誤。");
             Assert.That(cards[0].IsLocked, Is.False, "卡片中心落在錯誤槽，不能被相鄰的正確槽吸附");
             yield return new WaitForSecondsRealtime(1.1f);
+            Assert.That(Attempt(controller).MistakeCount, Is.EqualTo(1), "飛回原位經過別的槽，不能再扣一次");
             for (var index = 0; index < cards.Length; index++)
             {
                 var card = cards[index];
@@ -96,6 +97,8 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
                 yield return null;
             }
 
+            Assert.That(TeamSession.HasReported, Is.False, "最後一張要先停在說明");
+            Click("看結果");
             yield return WaitFor(() => TeamSession.HasReported);
             Assert.That(TeamSession.Result.Cleared, Is.True);
             Assert.That(TeamSession.Result.Mistakes, Is.EqualTo(1));

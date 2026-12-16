@@ -56,16 +56,16 @@ namespace XunJiYiDa.Levels.Timeline.Tests
         public IEnumerator IntroductionKnowledgeAndPauseGateBothTimerAndDragging()
         {
             Assert.That(Panel("Introduction").gameObject.activeInHierarchy, Is.True);
-            Assert.That(controller.Session.RemainingTime, Is.EqualTo(45));
+            Assert.That(controller.Session.RemainingTime, Is.EqualTo(90));
             yield return new WaitForSecondsRealtime(0.08f);
-            Assert.That(controller.Session.RemainingTime, Is.EqualTo(45));
+            Assert.That(controller.Session.RemainingTime, Is.EqualTo(90));
             var home = Card(1926).position;
             Drag(1926, 1926);
             Assert.That(Card(1926).position, Is.EqualTo(home));
             Capture("introduction");
             Begin();
             yield return new WaitForSecondsRealtime(0.08f);
-            Assert.That(controller.Session.RemainingTime, Is.LessThan(45));
+            Assert.That(controller.Session.RemainingTime, Is.LessThan(90));
             Capture("gameplay");
             Button("Knowledge").onClick.Invoke();
             Assert.That(Panel("KnowledgeCard").gameObject.activeInHierarchy, Is.True);
@@ -148,7 +148,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
             ExecuteEvents.Execute(card.gameObject, pointer, ExecuteEvents.dragHandler);
             int completed = 0;
             controller.Completed += _ => completed++;
-            controller.Session.Tick(45);
+            controller.Session.Tick(90);
             Assert.That(controller.Session.State, Is.EqualTo(LevelState.Failed));
             Assert.That(relay.LastResult.Success, Is.False);
             Assert.That(relay.LastResult.RemainingTime, Is.Zero);
@@ -160,7 +160,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
             Assert.That(completed, Is.EqualTo(1));
             Capture("timeout");
             GameObject("ResultOverlay").GetComponentInChildren<Button>().onClick.Invoke();
-            Assert.That(controller.Session.RemainingTime, Is.EqualTo(45));
+            Assert.That(controller.Session.RemainingTime, Is.EqualTo(90));
             Assert.That(controller.Session.MistakeCount, Is.Zero);
             Assert.That(relay.LastResult, Is.Null);
             Assert.That(relay.LastResultJson, Is.Empty);
@@ -193,7 +193,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
             Assert.That(controller.Session.RemainingTime, Is.EqualTo(remaining));
             GameObject("PauseOverlay").GetComponentsInChildren<Button>().Single(b => b.name == "Retry").onClick.Invoke();
             Assert.That(Panel("Introduction").gameObject.activeInHierarchy, Is.True);
-            Assert.That(controller.Session.RemainingTime, Is.EqualTo(45));
+            Assert.That(controller.Session.RemainingTime, Is.EqualTo(90));
         }
 
         [UnityTest]
@@ -425,7 +425,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
             GameObject("ResultOverlay").GetComponentsInChildren<Button>().Single(b => b.name == "Retry").onClick.Invoke();
             Assert.That(GameObject("ResultHistory").activeInHierarchy, Is.False);
             Assert.That(relay.LastResult, Is.Null);
-            Assert.That(controller.Session.RemainingTime, Is.EqualTo(45));
+            Assert.That(controller.Session.RemainingTime, Is.EqualTo(90));
             Begin();
             Button("Knowledge").onClick.Invoke();
             Assert.That(Panel("KnowledgeCard").GetComponentsInChildren<TMPro.TMP_Text>().Single(t => t.name == "Title").text, Does.Contain("1926"));
@@ -438,7 +438,7 @@ namespace XunJiYiDa.Levels.Timeline.Tests
             Begin();
             Drag(1926, 1946);
             Drag(1946, 1946);
-            controller.Session.Tick(45);
+            controller.Session.Tick(90);
             string result = relay.LastResultJson;
             Assert.That(controller.Session.State, Is.EqualTo(LevelState.Failed));
             Assert.That(GameObject("ResultHistory").activeInHierarchy, Is.True);

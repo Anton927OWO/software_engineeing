@@ -250,17 +250,17 @@ namespace XunJiYiDa.Levels.Train.XR
                 return;
 
             var question = round.Current;
-            var explanation = TrainXRText.Explanation(question.explanation);
+            var explanation = XRText.BreakAtComma(question.explanation);
             isExplaining = true;
             if (round.LastWasCorrect)
             {
                 StartHooking(earnedCarriages[round.Carriages - 1]);
-                feedback = $"<b><color=#2F7A46>答對了，掛上第 {round.Carriages} 節車廂！</color></b>\n{explanation}";
+                feedback = $"{XRText.Correct($"答對了，掛上第 {round.Carriages} 節車廂！")}\n{explanation}";
                 Haptics.Play(choice.LastHolder, HapticPreset.Correct);
             }
             else
             {
-                feedback = $"<b><color=#B5452C>答錯了，正確答案是：\n{question.options[question.correctIndex]}</color></b>\n{explanation}";
+                feedback = $"{XRText.Wrong($"答錯了，正確答案是：\n{question.options[question.correctIndex]}")}\n{explanation}";
                 Haptics.Play(choice.LastHolder, HapticPreset.Wrong);
             }
             updateControls = true;

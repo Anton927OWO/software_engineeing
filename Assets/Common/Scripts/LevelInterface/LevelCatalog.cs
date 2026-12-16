@@ -51,7 +51,7 @@ namespace TrackingNIU
         {
             new LevelDefinition(LevelId.Prologue,  "序章：知識之林尋書", "圖資館前廣場「知識之林」",   LevelPool.Prologue, 0f,  0,  ArtifactId.None),
             new LevelDefinition(LevelId.Dig,       "考古小隊",           "2F 宜大記憶庫・展區二",       LevelPool.Indoor,   60f, 50, ArtifactId.GoldFoil),
-            new LevelDefinition(LevelId.Timeline,  "百年軌跡",           "2F 宜大記憶庫・展區四",       LevelPool.Indoor,   45f, 20, ArtifactId.WoodenSpade),
+            new LevelDefinition(LevelId.Timeline,  "百年軌跡",           "2F 宜大記憶庫・展區四",       LevelPool.Indoor,   90f, 20, ArtifactId.WoodenSpade),
             new LevelDefinition(LevelId.Train,     "知識列車",           "3F 學習共享空間・車廂區",     LevelPool.Indoor,   60f, 30, ArtifactId.AgateBead),
             // MR 原型停用書海尋寶，不放進抽關；木片改給哪一關待全組決定。
             new LevelDefinition(LevelId.Bookshelf, "書海尋寶",           "5F 中文圖書區",               LevelPool.Indoor,   60f, 20, ArtifactId.WoodenDisc, enabled: false),
