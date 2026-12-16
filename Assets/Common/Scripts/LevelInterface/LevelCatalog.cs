@@ -59,7 +59,7 @@ namespace TrackingNIU
             new LevelDefinition(LevelId.Collage,   "黃春明撕畫工作室",   "3F 黃春明體驗行動館",         LevelPool.Indoor,   60f, 20, ArtifactId.None, availableInMidterm: false),
             // 規畫書沒有寫擋鹿的失誤扣分，提案：每隻鹿離開地圖算一次失誤。
             new LevelDefinition(LevelId.Deer,      "草澤擋鹿",           "噶瑪蘭文化廊道",              LevelPool.Outdoor,  60f, 20, ArtifactId.GoldenCarp),
-            new LevelDefinition(LevelId.Strata,    "地層解碼",           "行政大樓 B1 萬斌廳",          LevelPool.Outdoor,  60f, 20, ArtifactId.PotteryJar),
+            new LevelDefinition(LevelId.Strata,    "地層解碼",           "行政大樓 B1 萬斌廳",          LevelPool.Outdoor,  90f, 20, ArtifactId.PotteryJar),
             new LevelDefinition(LevelId.Finale,    "終章：文物記憶翻牌", "2F 宜大記憶庫・設校紀念碑",   LevelPool.Finale,   90f, 20, ArtifactId.None),
         };
 

@@ -1,7 +1,7 @@
 using System;
 namespace XunJiYiDa.Levels.Strata.XR
 {
-    public enum StrataPhase { Ready, Layers, Observation, Patterns, PatternReveal, Paused, Succeeded, TimedOut, Abandoned }
+    public enum StrataPhase { Ready, Layers, LayerReveal, Observation, ObservationReveal, Patterns, PatternReveal, Paused, Succeeded, TimedOut, Abandoned }
     public enum StrataAnswer { Ignored, Correct, Wrong }
     /// <summary>兩階段共用倒數；輸入、暫停及結局不依賴 Unity 或 UI。</summary>
     public sealed class StrataChallengeRule
@@ -12,6 +12,8 @@ namespace XunJiYiDa.Levels.Strata.XR
         readonly int[] questions = new int[3];
         readonly int[,] options = new int[3, 3];
         StrataPhase resumePhase;
+        /// <summary>三件都放對後，讓玩家看一眼成果再換到觀察題。</summary>
+        public const double LayerRevealSeconds = 1.6;
         double revealLeft;
         public StrataPhase Phase { get; private set; }
         public double RemainingTime { get; private set; }
@@ -20,13 +22,18 @@ namespace XunJiYiDa.Levels.Strata.XR
         public int LastPattern { get; private set; } = -1;
         public int LayerMistakes { get; private set; }
         public int PatternMistakes { get; private set; }
+        public int ObservationMistakes { get; private set; }
         public int Mistakes => LayerMistakes + PatternMistakes;
         public bool HasEnded => Phase == StrataPhase.Succeeded || Phase == StrataPhase.TimedOut || Phase == StrataPhase.Abandoned;
-        public bool IsRunning => Phase == StrataPhase.Layers || Phase == StrataPhase.Observation || Phase == StrataPhase.Patterns || Phase == StrataPhase.PatternReveal;
+        /// <summary>正在作答，倒數會往下走。</summary>
+        public bool IsAnswering => Phase == StrataPhase.Layers || Phase == StrataPhase.Observation || Phase == StrataPhase.Patterns;
+        public bool IsRunning => IsAnswering || Phase == StrataPhase.LayerReveal || Phase == StrataPhase.ObservationReveal || Phase == StrataPhase.PatternReveal;
+        /// <summary>暫停時傳回暫停前的階段，用來決定桌上要留下什麼。</summary>
+        public StrataPhase ActivePhase => Phase == StrataPhase.Paused ? resumePhase : Phase;
         public int Question => questions[Math.Min(PatternCount, 2)];
         public int OptionAt(int slot) => slot >= 0 && slot < 3 ? options[Math.Min(PatternCount, 2), slot] : throw new ArgumentOutOfRangeException(nameof(slot));
         public bool IsPlaced(int index) => index >= 0 && index < 3 && placed[index];
-        public StrataChallengeRule(double seconds = 60, int seed = 0)
+        public StrataChallengeRule(double seconds = 90, int seed = 0)
         {
             if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= 0) throw new ArgumentOutOfRangeException(nameof(seconds));
             duration = seconds; random = new Random(seed); Reset();
@@ -34,7 +41,7 @@ namespace XunJiYiDa.Levels.Strata.XR
         public void Reset()
         {
             Phase = StrataPhase.Ready; RemainingTime = duration;
-            LayerCount = PatternCount = LayerMistakes = PatternMistakes = 0; revealLeft = 0;
+            LayerCount = PatternCount = LayerMistakes = PatternMistakes = ObservationMistakes = 0; revealLeft = 0;
             LastPattern = -1;
             Array.Clear(placed, 0, placed.Length);
             for (int i = 0; i < 3; i++) questions[i] = i;
@@ -55,41 +62,40 @@ namespace XunJiYiDa.Levels.Strata.XR
         public void Step(double seconds)
         {
             if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
-            if (!IsRunning) return;
+            if (Phase == StrataPhase.LayerReveal)
+            { revealLeft -= seconds; if (revealLeft <= 0) Phase = StrataPhase.Observation; return; }
+            // 看說明時不扣時間。
+            if (!IsAnswering) return;
             RemainingTime = Math.Max(0, RemainingTime - seconds);
-            if (RemainingTime <= 0) { Phase = StrataPhase.TimedOut; return; }
-            if (Phase == StrataPhase.PatternReveal)
-            { revealLeft -= seconds; if (revealLeft <= 0) Phase = StrataPhase.Patterns; }
+            if (RemainingTime <= 0) Phase = StrataPhase.TimedOut;
         }
         public StrataAnswer Place(int artifact, int layer)
         {
             if (Phase != StrataPhase.Layers || artifact < 0 || artifact > 2 || layer < 1 || layer > 4 || placed[artifact]) return StrataAnswer.Ignored;
             if (artifact + 1 != layer) { LayerMistakes++; return StrataAnswer.Wrong; }
             placed[artifact] = true; LayerCount++;
-            if (LayerCount == 3) Phase = StrataPhase.Observation;
+            if (LayerCount == 3) { Phase = StrataPhase.LayerReveal; revealLeft = LayerRevealSeconds; }
             return StrataAnswer.Correct;
         }
         public StrataAnswer Observe(bool correct)
         {
             if (Phase != StrataPhase.Observation) return StrataAnswer.Ignored;
-            if (!correct) { LayerMistakes++; return StrataAnswer.Wrong; }
-            Phase = StrataPhase.Patterns; return StrataAnswer.Correct;
+            if (!correct) { LayerMistakes++; ObservationMistakes++; return StrataAnswer.Wrong; }
+            Phase = StrataPhase.ObservationReveal; return StrataAnswer.Correct;
         }
-        /// <summary>沿用2D：拖曳結束卻未放到任何有效目標，也算一次失誤。</summary>
-        public StrataAnswer DropOutside()
+        /// <summary>玩家看完說明，按按鈕往下走。</summary>
+        public bool Next()
         {
-            if (Phase == StrataPhase.Layers) LayerMistakes++;
-            else if (Phase == StrataPhase.Patterns) PatternMistakes++;
-            else return StrataAnswer.Ignored;
-            return StrataAnswer.Wrong;
+            if (Phase != StrataPhase.ObservationReveal && Phase != StrataPhase.PatternReveal) return false;
+            Phase = PatternCount == 3 ? StrataPhase.Succeeded : StrataPhase.Patterns;
+            return true;
         }
         public StrataAnswer Match(int pattern)
         {
             if (Phase != StrataPhase.Patterns || pattern < 0 || pattern > 2) return StrataAnswer.Ignored;
             if (pattern != Question) { PatternMistakes++; return StrataAnswer.Wrong; }
             LastPattern = Question; PatternCount++;
-            Phase = PatternCount == 3 ? StrataPhase.Succeeded : StrataPhase.PatternReveal;
-            revealLeft = .9; return StrataAnswer.Correct;
+            Phase = StrataPhase.PatternReveal; return StrataAnswer.Correct;
         }
         public bool SetPaused(bool paused)
         {

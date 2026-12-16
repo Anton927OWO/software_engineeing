@@ -4,6 +4,7 @@
     "references": [
         "TrackingNIU.Common",
         "TrackingNIU.XR",
+        "XunJiYiDa.Levels.Shared.XR",
         "Unity.XR.Interaction.Toolkit"
     ],
     "includePlatforms": [],

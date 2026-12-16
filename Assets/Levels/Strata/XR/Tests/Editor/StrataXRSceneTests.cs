@@ -22,11 +22,36 @@ namespace XunJiYiDa.Levels.Strata.XR.Tests
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<XRGrabbable>(true)).Count(),Is.EqualTo(6));
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<XRSnapSocket>(true)).Count(),Is.EqualTo(5));
                 Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<LevelTestLauncher>(true)).Count(),Is.EqualTo(1));
-                Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<StrataModelSlot>(true)).Count(),Is.EqualTo(12));
+                Assert.That(roots.SelectMany(r=>r.GetComponentsInChildren<ArtifactExhibit>(true)).Count(),Is.EqualTo(1));
                 foreach(var socket in roots.SelectMany(r=>r.GetComponentsInChildren<XRSnapSocket>(true)))
                 { var so=new SerializedObject(socket); Assert.IsFalse(so.FindProperty("lockOnAccept").boolValue); Assert.IsFalse(so.FindProperty("singleUse").boolValue); Assert.IsNotNull(socket.GetComponent<BoxCollider>()); }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+        [Test] public void EachStepOfTheTerraceBelongsToOneLayerOnly()
+        {
+            var scene=EditorSceneManager.OpenPreviewScene(Path);
+            try
+            {
+                var sockets=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<XRSnapSocket>(true)).Where(s=>s.name.StartsWith("LayerSocket_")).OrderBy(s=>s.name).ToArray();
+                Assert.That(sockets.Length,Is.EqualTo(4));
+                for(int i=1;i<4;i++)
+                {
+                    Assert.That(sockets[i].transform.position.y,Is.LessThan(sockets[i-1].transform.position.y),"越下層越低");
+                    Assert.That(sockets[i].transform.position.z,Is.LessThan(sockets[i-1].transform.position.z),"越下層越靠近玩家");
+                    Assert.IsNotNull(sockets[i].GetComponent<StrataLayerZone>());
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+        [Test] public void ExhibitTextsStayWithinThreeShortLines()
+        {
+            var data=AssetDatabase.LoadAssetAtPath<StrataXRContent>("Assets/Levels/Strata/XR/Data/StrataXRContent.asset");
+            for(int i=0;i<3;i++)
+            {
+                Assert.That(data.ExhibitText(i),Is.Not.Empty); Assert.That(data.LayerClue(i),Is.Not.Empty);
+                foreach(var line in data.ExhibitText(i).Split('\n'))Assert.That(System.Text.RegularExpressions.Regex.Replace(line,"<[^>]+>","").Length,Is.LessThanOrEqualTo(21),line);
+            }
         }
         [Test] public void KnowledgeAndPatternSourcesMatchOriginalContentExactly()
         {

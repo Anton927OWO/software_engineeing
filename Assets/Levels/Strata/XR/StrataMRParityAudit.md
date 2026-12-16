@@ -1,5 +1,7 @@
 # Strata MR｜期中 2D 移植核對（12/11）
 
+> 這是 12 月上旬版本的紀錄。12/17 改版後的玩法與模型以 [README.md](README.md) 為準。
+
 本次只改 Strata/XR 及自己負責的文件。原版來源為 Scripts/StrataChallengeRules、StageOne／StageTwo 管理器、ArtifactDrag、PatternOptionDrag、Flow／Audio 及 Resources 內容資料；原版程式、場景與圖片保持不變。
 
 | 項目 | 2D 最終玩法 | MR 本次處理 |

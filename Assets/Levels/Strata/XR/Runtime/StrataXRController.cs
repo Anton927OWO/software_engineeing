@@ -1,35 +1,38 @@
 using System;
 using System.Collections.Generic;
-using System.Collections;
 using TrackingNIU;
 using TrackingNIU.XR;
 using UnityEngine;
+using XunJiYiDa.Levels.Shared.XR;
 namespace XunJiYiDa.Levels.Strata.XR
 {
     /// <summary>共用插槽、規則與 Session 的轉接；正式面板可直接訂閱，不依賴灰盒 UI。</summary>
     [DefaultExecutionOrder(100)]
     public sealed class StrataXRController : MonoBehaviour
     {
+        /// <summary>托盤上三個物件的間距（公尺）。</summary>
+        public const float TraySpacing = .27f;
+        static readonly string[] LayerNames = { "表土層", "堆積土層", "舊社文化層", "生土層" };
+
         [SerializeField] private StrataXRContent content;
         [SerializeField] private XRGrabbable[] artifacts;
         [SerializeField] private XRGrabbable[] patterns;
         [SerializeField] private XRSnapSocket[] layers;
         [SerializeField] private XRSnapSocket patternSocket;
-        [SerializeField] private GameObject layerRoot;
-        [SerializeField] private GameObject patternRoot;
-        [SerializeField] private GameObject[] completedPatterns;
-        [SerializeField, Tooltip("正式面板接管選單鍵時關閉。") ] private bool listenForMenu = true;
+        [SerializeField, Tooltip("第一階段的探坑與文物")] private GameObject layerRoot;
+        [SerializeField, Tooltip("第二階段的待修陶片與碎片")] private GameObject patternRoot;
+        [SerializeField, Tooltip("兩個階段共用的托盤")] private GameObject tray;
+        [SerializeField, Tooltip("托盤上的文物名稱，順序和文物相同")] private Transform[] artifactLabels;
+        [SerializeField, Tooltip("缺了一段的陶片，順序和紋飾相同")] private GameObject[] patternDisplays;
+        [SerializeField, Tooltip("正式面板接管選單鍵時關閉。")] private bool listenForMenu = true;
         LevelContext context;
         TableAnchor table;
         bool initialized, wired, transitioning, ownsPause, pendingGate;
         float oldScale;
         double lastTick;
         int boundQuestion = -1;
-        readonly Dictionary<XRGrabbable, int> attempts = new Dictionary<XRGrabbable, int>();
-        readonly HashSet<XRGrabbable> handled = new HashSet<XRGrabbable>();
-        int nextAttempt;
+        /// <summary>最近一次作答的說明，留到下一次作答或換階段。</summary>
         public string FeedbackMessage { get; private set; } = "";
-        public float FeedbackDuration { get; private set; } = 1.5f;
         public StrataChallengeRule Rule { get; private set; }
         public StrataXRContent Content => content;
         public StrataXRResult Result { get; private set; }
@@ -49,8 +52,8 @@ namespace XunJiYiDa.Levels.Strata.XR
         {
             if (initialized) return;
             if (content == null || artifacts == null || artifacts.Length != 3 || patterns == null || patterns.Length != 3 ||
-                layers == null || layers.Length != 4 || patternSocket == null || layerRoot == null || patternRoot == null ||
-                completedPatterns == null || completedPatterns.Length != 3)
+                layers == null || layers.Length != 4 || patternSocket == null || layerRoot == null || patternRoot == null || tray == null ||
+                artifactLabels == null || artifactLabels.Length != 3 || patternDisplays == null || patternDisplays.Length != 3)
                 throw new InvalidOperationException("Strata 場景引用不完整。");
             var unique = new HashSet<XRGrabbable>();
             foreach (var list in new[] { artifacts, patterns })
@@ -59,13 +62,14 @@ namespace XunJiYiDa.Levels.Strata.XR
             if (context != null && context.LevelId != LevelId.Strata) throw new InvalidOperationException("目前 Session 不是 Strata。");
             Rule = new StrataChallengeRule(context != null ? context.TimeLimit : LevelCatalog.Get(LevelId.Strata).TimeLimit, seed);
             initialized = true; lastTick = Time.unscaledTimeAsDouble;
-            // 打亂托盤位置並重新記錄原位；外層縮放保持為一。
+            // 打亂托盤位置並重新記錄原位；名稱跟著文物換位置。
             int[] order = { 0, 1, 2 }; var random = new System.Random(seed);
             for (int i = 2; i > 0; i--) { int j = random.Next(i + 1); int saved = order[i]; order[i] = order[j]; order[j] = saved; }
             for (int i = 0; i < 3; i++)
             {
-                var pos = artifacts[i].transform.localPosition; pos.x = (order[i] - 1) * .27f;
-                artifacts[i].transform.localPosition = pos; artifacts[i].RecordHome();
+                var shift = Vector3.right * ((order[i] - i) * TraySpacing);
+                artifacts[i].transform.localPosition += shift; artifacts[i].RecordHome();
+                artifactLabels[i].localPosition += shift;
             }
             Wire(); Publish();
         }
@@ -80,25 +84,32 @@ namespace XunJiYiDa.Levels.Strata.XR
             }
             patternSocket.Validator = ValidatePattern;
             patternSocket.Accepted += OnPatternAccepted; patternSocket.Rejected += OnRejected;
-            foreach (var list in new[] { artifacts, patterns }) foreach (var item in list)
-            { item.Grabbed += OnGrabbed; item.Released += OnReleased; }
+            foreach (var list in new[] { artifacts, patterns }) foreach (var item in list) item.Grabbed += OnGrabbed;
             if (listenForMenu) MRCore.MenuPressed += TogglePause;
             table = TableAnchor.Current; if (table != null) table.Moved += PauseForTable;
         }
         void OnDisable()
         {
-            StopAllCoroutines(); attempts.Clear(); handled.Clear();
             RestoreScale();
             if (!wired) return; wired = false;
             foreach (var layer in layers) { layer.Accepted -= OnLayerAccepted; layer.Rejected -= OnRejected; }
             patternSocket.Accepted -= OnPatternAccepted; patternSocket.Rejected -= OnRejected;
-            foreach (var list in new[] { artifacts, patterns }) foreach (var item in list)
-            { item.Grabbed -= OnGrabbed; item.Released -= OnReleased; }
+            foreach (var list in new[] { artifacts, patterns }) foreach (var item in list) item.Grabbed -= OnGrabbed;
             MRCore.MenuPressed -= TogglePause; if (table != null) table.Moved -= PauseForTable;
             Rule.SetPaused(true); GateInteractions();
         }
         void Update() { if (!initialized) return; AdvanceClock(); Publish(); }
-        void LateUpdate() { if (pendingGate) { pendingGate = false; GateInteractions(); } }
+        void LateUpdate()
+        {
+            if (pendingGate) { pendingGate = false; GateInteractions(); }
+            StrataLayerZone.Highlight(HeldArtifact());
+        }
+        XRGrabbable HeldArtifact()
+        {
+            if (Rule == null || Rule.Phase != StrataPhase.Layers) return null;
+            foreach (var item in artifacts) if (item.IsHeld) return item;
+            return null;
+        }
         void AdvanceClock()
         {
             double now = Time.unscaledTimeAsDouble;
@@ -124,65 +135,45 @@ namespace XunJiYiDa.Levels.Strata.XR
         void OnLayerAccepted(XRSnapSocket socket, XRGrabbable item)
         {
             if (!InputReady(StrataPhase.Layers)) return;
-            handled.Add(item);
-            var answer = Rule.Place(ArtifactIndex(item), Array.IndexOf(layers, socket) + 1);
-            if (answer == StrataAnswer.Correct) item.LockAt(socket.Socket.attachTransform);
-            Respond(answer, item); Publish();
+            int index = ArtifactIndex(item);
+            var answer = Rule.Place(index, Array.IndexOf(layers, socket) + 1);
+            if (answer != StrataAnswer.Correct) return;
+            item.LockAt(socket.Socket.attachTransform);
+            Respond(answer, item, Rule.LayerCount == 3 ? XRText.Correct("三件文物都放對了！")
+                : XRText.Correct($"放對了，是{LayerNames[index]}！"));
         }
         void OnPatternAccepted(XRSnapSocket socket, XRGrabbable item)
         {
             if (!InputReady(StrataPhase.Patterns)) return;
-            handled.Add(item);
-            var answer = Rule.Match(PatternIndex(item));
-            if (answer == StrataAnswer.Correct) item.LockAt(socket.Socket.attachTransform);
-            Respond(answer, item); Publish();
+            int index = PatternIndex(item);
+            var answer = Rule.Match(index);
+            if (answer != StrataAnswer.Correct) return;
+            item.LockAt(socket.Socket.attachTransform);
+            Respond(answer, item, $"{XRText.Correct($"接上了，這是{content.PatternName(index)}！")}\n{content.Hint(index)}。");
         }
         void OnRejected(XRSnapSocket socket, XRGrabbable item)
         {
-            if (attempts.ContainsKey(item) && handled.Contains(item)) return;
-            StrataAnswer answer = StrataAnswer.Ignored;
-            if (socket == patternSocket && InputReady(StrataPhase.Patterns)) answer = Rule.Match(PatternIndex(item));
-            else if (socket != patternSocket && InputReady(StrataPhase.Layers)) answer = Rule.Place(ArtifactIndex(item), Array.IndexOf(layers, socket) + 1);
-            if (answer != StrataAnswer.Ignored) handled.Add(item);
-            Respond(answer, item); Publish();
-        }
-        void OnGrabbed(XRGrabbable item) { attempts[item] = ++nextAttempt; handled.Remove(item); }
-        void OnReleased(XRGrabbable item)
-        {
-            if (!isActiveAndEnabled || transitioning || !Rule.IsRunning ||
-                (Rule.Phase != StrataPhase.Layers && Rule.Phase != StrataPhase.Patterns) || !attempts.TryGetValue(item, out int attempt)) return;
-            StartCoroutine(CheckUnplaced(item, attempt, Rule.Phase));
-        }
-        IEnumerator CheckUnplaced(XRGrabbable item, int attempt, StrataPhase phase)
-        {
-            // 畫面幀不等於物理幀：先等接觸更新，再讓XRI處理放開後的選取交接。
-            // 交接窗須早於共用XRGrabbable的0.15秒自動回位，不移動或放寬吸附區。
-            double releasedAt = Time.unscaledTimeAsDouble;
-            yield return new WaitForFixedUpdate();
-            do
+            if (socket == patternSocket)
             {
-                yield return null;
-                if (item == null || handled.Contains(item) || item.IsHeld || item.IsLocked ||
-                    !attempts.TryGetValue(item, out int token) || token != attempt || Rule.Phase != phase) yield break;
-            } while (Time.unscaledTimeAsDouble - releasedAt < .12);
-            if (item == null || !attempts.TryGetValue(item, out int current) || current != attempt ||
-                handled.Contains(item) || item.IsHeld || item.IsLocked || !InputReady(phase)) yield break;
-            handled.Add(item);
-            Respond(Rule.DropOutside(), item, "未放入框內，請再試一次。"); Publish();
+                if (!InputReady(StrataPhase.Patterns)) return;
+                int pattern = PatternIndex(item);
+                Respond(Rule.Match(pattern), item, XRText.Wrong("紋路接不起來") + "\n看缺口兩邊的線條，再換一塊。");
+                return;
+            }
+            if (!InputReady(StrataPhase.Layers)) return;
+            int index = ArtifactIndex(item), layer = Array.IndexOf(layers, socket);
+            string direction = layer < index ? "下面" : "上面";
+            Respond(Rule.Place(index, layer + 1), item,
+                XRText.Wrong($"「{content.Card(index).Title}」要放到更{direction}的土層") + "\n" + content.LayerClue(index));
         }
-        void Respond(StrataAnswer answer, XRGrabbable item, string message = null)
+        void OnGrabbed(XRGrabbable item) => Haptics.Play(item.LastHolder, HapticPreset.Tick);
+        void Respond(StrataAnswer answer, XRGrabbable item, string message)
         {
             if (answer == StrataAnswer.Ignored) return;
-            int artifact = ArtifactIndex(item), pattern = PatternIndex(item);
-            FeedbackDuration = artifact >= 0 && answer == StrataAnswer.Correct ? 2f
-                : item == null && Rule.Phase == StrataPhase.Observation ? 4f
-                : Rule.Phase == StrataPhase.PatternReveal ? .9f : 1.5f;
-            FeedbackMessage = message ?? (answer == StrataAnswer.Wrong
-                ? artifact >= 0 ? "地層不符，請再試一次。" : "答錯了，請再試一次。"
-                : artifact >= 0 ? content.Card(artifact).Title + "已歸層！"
-                : pattern >= 0 ? content.PatternName(pattern) + "配對正確！" : "回答正確！");
+            FeedbackMessage = message;
             if (item != null) Haptics.Play(item.LastHolder, answer == StrataAnswer.Correct ? HapticPreset.Correct : HapticPreset.Wrong);
             Feedback?.Invoke(answer, item != null ? item.transform.position : transform.position);
+            Publish();
         }
         public bool BeginPlay()
         {
@@ -195,7 +186,20 @@ namespace XunJiYiDa.Levels.Strata.XR
         public StrataAnswer AnswerObservation(bool correct)
         {
             if (!InputReady(StrataPhase.Observation)) return StrataAnswer.Ignored;
-            var answer = Rule.Observe(correct); Respond(answer, null); Publish(); return answer;
+            var answer = Rule.Observe(correct);
+            Respond(answer, null, answer == StrataAnswer.Correct
+                ? XRText.Correct("答對了！") + "\n沒有發現文物，\n可能代表缺乏明顯的人類活動。"
+                : XRText.Wrong("再想想看") + "\n沒有發現，不代表絕對沒有。");
+            return answer;
+        }
+        /// <summary>玩家看完說明後往下走。</summary>
+        public bool Next()
+        {
+            if (!initialized || !isActiveAndEnabled || HasExited || transitioning || (context != null && !OwnsSession)) return false;
+            AdvanceClock();
+            if (!Rule.Next()) return false;
+            FeedbackMessage = "";
+            ActionInvoked?.Invoke(); Publish(); return true;
         }
         public void TogglePause()
         {
@@ -247,16 +251,23 @@ namespace XunJiYiDa.Levels.Strata.XR
             if (Rule.Phase == StrataPhase.Patterns && boundQuestion != Rule.PatternCount)
             {
                 boundQuestion = Rule.PatternCount;
+                ShowStage(false, true);
+                for (int i = 0; i < 3; i++) patternDisplays[i].SetActive(i == Rule.Question);
                 for (int slot = 0; slot < 3; slot++)
                 {
                     var item = patterns[Rule.OptionAt(slot)]; item.ResetToHome();
-                    var pos = item.transform.localPosition; pos.x = (slot - 1) * .27f;
+                    var pos = item.transform.localPosition; pos.x = (slot - 1) * TraySpacing;
                     item.transform.localPosition = pos; item.RecordHome();
                 }
                 patternSocket.ResetSocket();
             }
-            if (Rule.LastPattern >= 0) completedPatterns[Rule.LastPattern].SetActive(true);
             pendingGate = true; Updated?.Invoke();
+        }
+        void ShowStage(bool first, bool second)
+        {
+            if (layerRoot.activeSelf != first) layerRoot.SetActive(first);
+            if (patternRoot.activeSelf != second) patternRoot.SetActive(second);
+            if (tray.activeSelf != (first || second)) tray.SetActive(first || second);
         }
         void GateInteractions()
         {
@@ -265,11 +276,12 @@ namespace XunJiYiDa.Levels.Strata.XR
             bool second = active && Rule.Phase == StrataPhase.Patterns;
             foreach (var item in artifacts) item.SetGrabEnabled(first);
             foreach (var item in patterns) item.SetGrabEnabled(second);
-            foreach (var socket in layers) socket.Socket.enabled = first && (Array.IndexOf(layers, socket) == 3 || !Rule.IsPlaced(Array.IndexOf(layers, socket)));
+            for (int i = 0; i < layers.Length; i++) layers[i].Socket.enabled = first && (i == 3 || !Rule.IsPlaced(i));
             patternSocket.Socket.enabled = second;
-            bool showPatterns = Rule.PatternCount > 0 || boundQuestion >= 0;
-            layerRoot.SetActive(!showPatterns);
-            patternRoot.SetActive(showPatterns);
+            // 觀察題、結算與文物展示時桌面清空，面板才不會被擋住。
+            var stage = Rule.ActivePhase;
+            ShowStage(stage == StrataPhase.Ready || stage == StrataPhase.Layers || stage == StrataPhase.LayerReveal,
+                stage == StrataPhase.Patterns || stage == StrataPhase.PatternReveal);
         }
     }
 }

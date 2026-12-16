@@ -15,6 +15,12 @@ namespace XunJiYiDa.Levels.Strata.XR
         public StrataXRKnowledgeEntry Card(int index) => knowledge[index];
         public Sprite Pattern(int index) => patterns[index];
         public Rect Region(int index) => regions[index];
+        [SerializeField, Tooltip("過關展示用的短說明；完整內容保留在知識卡")]
+        private string[] exhibitTexts = new string[3];
+        [SerializeField, Tooltip("放錯地層時的線索")]
+        private string[] layerClues = new string[3];
+        public string ExhibitText(int index) => exhibitTexts[index];
+        public string LayerClue(int index) => layerClues[index];
         public string PatternName(int index) => index == 0 ? "菱形紋" : index == 1 ? "折線紋" : "平行線紋";
         public string Hint(int index) => index == 0 ? "斜方格一格格相連" : index == 1 ? "線條上下來回彎折，像鋸齒" : "一條條直線並排，間隔相近";
         public void Configure(StrataXRKnowledgeEntry[] cards, Sprite[] images, Rect[] crops, string notice, string source)
