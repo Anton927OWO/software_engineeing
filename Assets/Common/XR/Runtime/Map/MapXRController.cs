@@ -13,7 +13,17 @@ namespace TrackingNIU.XR
         [SerializeField, Tooltip("面板底邊在桌面上的位置（桌面座標）")]
         Vector3 panelPosition = new Vector3(0f, 0.02f, 0.2f);
 
+        [SerializeField, Tooltip("結算時面板要抬高，讓出稱號牌與文物的位置")]
+        Vector3 resultsPanelPosition = new Vector3(0f, 0.20f, 0.24f);
+
+        [SerializeField, Tooltip("總結算的跳分、稱號與文物演出")]
+        FinalResultsShow results;
+
+        [SerializeField, Range(.5f, 1f), Tooltip("結算面板內容較多，縮小一點才不用抬頭看")]
+        float resultsPanelScale = 0.8f;
+
         WorldPanel _panel;
+        Vector3 _panelScale;
         GameManager _manager;
 
         void Start()
@@ -23,6 +33,7 @@ namespace TrackingNIU.XR
                 Debug.LogWarning("[MR 地圖] GameManager 不是 MR 模式，進關時會載入 2D 版。請在 Boot 的 GameManager 勾選 Mixed Reality。");
 
             _panel = WorldPanel.Create(transform, panelPosition);
+            _panelScale = _panel.transform.localScale;
             _manager.RunChanged += Refresh;
             Refresh();
         }
@@ -39,6 +50,10 @@ namespace TrackingNIU.XR
                 return;
 
             _panel.ClearButtons();
+            _panel.transform.localPosition = panelPosition;
+            _panel.transform.localScale = _panelScale;
+            if (results != null)
+                results.Clear();
             var run = _manager.Run;
             if (run == null)
                 ShowTitle();
@@ -83,18 +98,20 @@ namespace TrackingNIU.XR
 
         void ShowResults(GameRun run)
         {
-            var text = new StringBuilder();
-            foreach (var record in run.Records)
+            if (results == null)
             {
-                if (!record.Score.IsScored)
-                    continue;
-                text.Append(LevelCatalog.Get(record.LevelId).DisplayName).Append("　").Append(record.Score.Total).Append('\n');
+                _panel.SetText("旅程完成", $"總分 {run.TotalScore}｜{run.Title}");
+                AddResultButtons();
+                return;
             }
-            text.Append("總分 ").Append(run.TotalScore).Append("｜").Append(run.Title);
-            text.Append("\n遊玩時間 ").Append(Mathf.FloorToInt(_manager.PlayTime / 60f)).Append(" 分 ")
-                .Append(Mathf.FloorToInt(_manager.PlayTime % 60f)).Append(" 秒");
+            _panel.transform.localPosition = resultsPanelPosition;
+            _panel.transform.localScale = _panelScale * resultsPanelScale;
+            results.Play(_panel, run, _manager.PlayTime, AddResultButtons);
+        }
 
-            _panel.SetText("旅程完成", text.ToString());
+        void AddResultButtons()
+        {
+            _panel.ClearButtons();
             _panel.AddButton("再玩一次", () => _manager.StartNewGame());
             _panel.AddButton("回到標題", () => _manager.ReturnToTitle());
         }

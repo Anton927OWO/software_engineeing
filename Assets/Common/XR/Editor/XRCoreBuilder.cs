@@ -320,6 +320,7 @@ namespace TrackingNIU.XR.Editor
             SaveScene(scene, DemoScenePath, addToBuild: false);
         }
 
+        [MenuItem(MenuRoot + "關卡/地圖與總結算（Map_XR）", priority = 19)]
         static void BuildMapScene()
         {
             if (!TryNewScene(out var scene))
@@ -327,6 +328,7 @@ namespace TrackingNIU.XR.Editor
             var root = CreateLevelRoot(TableSize);
             var controller = new GameObject("MapController").AddComponent<MapXRController>();
             controller.transform.SetParent(root.transform, false);
+            SetRef(controller, "results", FinalResultsBuilder.Create(root.transform));
             SaveScene(scene, MapScenePath);
         }
 

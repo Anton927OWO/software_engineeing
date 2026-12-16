@@ -91,14 +91,20 @@ namespace TrackingNIU
             return total;
         }
 
-        public static string GetTitle(int totalScore)
+        public static string GetTitle(int totalScore) => s_titles[GetTitleIndex(totalScore)].title;
+
+        /// <summary>稱號的種類數。</summary>
+        public static int TitleCount => s_titles.Length;
+
+        /// <summary>稱號的等級，0 是最高階；結算畫面依此決定外觀。</summary>
+        public static int GetTitleIndex(int totalScore)
         {
-            foreach (var (minScore, title) in s_titles)
+            for (int i = 0; i < s_titles.Length; i++)
             {
-                if (totalScore >= minScore)
-                    return title;
+                if (totalScore >= s_titles[i].minScore)
+                    return i;
             }
-            return s_titles[s_titles.Length - 1].title;
+            return s_titles.Length - 1;
         }
 
         static int Clamp(int value, int min, int max) => Math.Min(Math.Max(value, min), max);
