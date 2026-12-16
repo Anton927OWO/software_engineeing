@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -29,6 +30,8 @@ namespace TrackingNIU.XR
         Vector3 _homeLocalPosition;
         Quaternion _homeLocalRotation;
         Coroutine _moving;
+        XRHoverFilterDelegate _hoverFilter;
+        XRSelectFilterDelegate _selectFilter;
 
         public string ItemId
         {
@@ -44,6 +47,9 @@ namespace TrackingNIU.XR
         /// <summary>是否正被手拿著（被插槽選取不算）。</summary>
         public bool IsHeld => _grab.isSelected && !(_grab.firstInteractorSelecting is XRSocketInteractor);
 
+        /// <summary>正在飛回原位。途中會經過別的插槽，這時插槽都不能接，避免再判定一次對錯。</summary>
+        public bool IsReturning { get; private set; }
+
         /// <summary>最後一隻抓過它的手，用來決定哪隻手要震動。</summary>
         public IXRSelectInteractor LastHolder { get; private set; }
 
@@ -55,6 +61,8 @@ namespace TrackingNIU.XR
         {
             _grab = GetComponent<XRGrabInteractable>();
             _body = GetComponent<Rigidbody>();
+            _hoverFilter = new XRHoverFilterDelegate((interactor, _) => !IsReturning || !(interactor is XRSocketInteractor));
+            _selectFilter = new XRSelectFilterDelegate((interactor, _) => !IsReturning || !(interactor is XRSocketInteractor));
             RecordHome();
         }
 
@@ -62,12 +70,17 @@ namespace TrackingNIU.XR
         {
             _grab.selectEntered.AddListener(OnSelectEntered);
             _grab.selectExited.AddListener(OnSelectExited);
+            _grab.hoverFilters.Add(_hoverFilter);
+            _grab.selectFilters.Add(_selectFilter);
         }
 
         void OnDisable()
         {
             _grab.selectEntered.RemoveListener(OnSelectEntered);
             _grab.selectExited.RemoveListener(OnSelectExited);
+            _grab.hoverFilters.Remove(_hoverFilter);
+            _grab.selectFilters.Remove(_selectFilter);
+            IsReturning = false;
         }
 
         /// <summary>把目前位置記為原位。</summary>
@@ -90,7 +103,12 @@ namespace TrackingNIU.XR
         {
             if (IsLocked)
                 return;
-            StartMove(HomePose(), () => ReturnedHome?.Invoke(this));
+            StartMove(HomePose(), () =>
+            {
+                _moving = StartCoroutine(SettleAtHome());
+                ReturnedHome?.Invoke(this);
+            });
+            IsReturning = true;
         }
 
         /// <summary>立刻回到原位並解除鎖定（重試時使用）。</summary>
@@ -174,6 +192,16 @@ namespace TrackingNIU.XR
             if (_moving != null)
                 StopCoroutine(_moving);
             _moving = null;
+            IsReturning = false;
+        }
+
+        /// <summary>物理更新兩次後，途中碰過的插槽才會確定物件已經離開。</summary>
+        IEnumerator SettleAtHome()
+        {
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            _moving = null;
+            IsReturning = false;
         }
 
         /// <summary>
