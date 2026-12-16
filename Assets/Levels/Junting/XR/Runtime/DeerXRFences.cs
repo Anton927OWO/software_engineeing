@@ -16,22 +16,26 @@ namespace XunJiYiDa.Levels.Junting.XR
 
         public int CellFor(int fence) => cells[fence];
 
-        public bool TryMove(int fence, int destination)
+        /// <summary>這一格能不能放。起點、石頭、草澤和已有柵欄的格子都不行。</summary>
+        public bool CanMove(int fence, int destination)
         {
             if (board.released || destination < Rack || destination >= DeerBoard.Width * DeerBoard.Height)
+                return false;
+            if (destination == Rack || destination == cells[fence])
+                return true;
+            var x = destination % DeerBoard.Width;
+            var y = destination / DeerBoard.Width;
+            return x != 0 && !board.Rock(x, y) && !board.Target(x, y) && !board.barriers.Contains(destination);
+        }
+
+        public bool TryMove(int fence, int destination)
+        {
+            if (!CanMove(fence, destination))
                 return false;
 
             var previous = cells[fence];
             if (previous == destination)
                 return true;
-
-            if (destination != Rack)
-            {
-                var x = destination % DeerBoard.Width;
-                var y = destination / DeerBoard.Width;
-                if (x == 0 || board.Rock(x, y) || board.Target(x, y) || board.barriers.Contains(destination))
-                    return false;
-            }
 
             // 先移掉舊格，讓五個欄位全用完時仍可移動既有柵欄。
             if (previous != Rack)

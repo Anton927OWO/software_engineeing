@@ -36,6 +36,19 @@ namespace XunJiYiDa.Levels.Junting.XR.Tests
         }
 
         [Test]
+        public void PreviewOnlyMarksCellsThatAcceptAFence()
+        {
+            var board = new DeerBoard(DeerMap.Challenges[0]);
+            var fences = new DeerXRFences(board);
+            for (var cell = DeerXRFences.Rack; cell < DeerBoard.Width * DeerBoard.Height; cell++)
+            {
+                var marked = fences.CanMove(0, cell);
+                Assert.That(fences.TryMove(0, cell), Is.EqualTo(marked), "格子 " + cell);
+                Assert.That(fences.TryMove(0, DeerXRFences.Rack), Is.True);
+            }
+        }
+
+        [Test]
         public void OriginalRouteStillDeliversAllThreeDeer()
         {
             var board = new DeerBoard();

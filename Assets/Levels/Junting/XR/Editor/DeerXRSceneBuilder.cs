@@ -1,4 +1,5 @@
 using TrackingNIU;
+using TrackingNIU.XR.Editor;
 using UnityEditor;
 using UnityEngine;
 using XunJiYiDa.Levels.Shared.XR;
@@ -23,12 +24,16 @@ namespace XunJiYiDa.Levels.Junting.XR.Editor
             if (!TryNewScene(out var scene))
                 return;
 
-            var root = CreateLevelRoot(new Vector2(0.9f, 0.55f));
+            var root = CreateLevelRoot(new Vector2(1f, 0.55f));
             AddTestLauncher(root.transform, LevelId.Deer);
             var panel = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
             var controller = root.AddComponent<DeerXRController>();
             SetRef(controller, "ui", panel.GetComponent<XRLevelUI>());
+            SetRef(controller, "font", LoadFont());
+            SetRef(controller, "exhibit", ArtifactExhibitBuilder.Create(root.transform, new[] { GoldenCarpBuilder.Build() },
+                "Assets/Levels/Junting/XR/Materials"));
             SaveScene(scene, ScenePath, addToBuild: false);
+            AssetDatabase.SaveAssets();
         }
     }
 }

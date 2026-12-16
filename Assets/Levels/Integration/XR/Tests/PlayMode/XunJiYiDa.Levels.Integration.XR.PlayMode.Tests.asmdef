@@ -11,6 +11,8 @@
         "XunJiYiDa.Levels.Finale.XR",
         "XunJiYiDa.Levels.Timeline.XR",
         "XunJiYiDa.Levels.Train.XR",
+        "XunJiYiDa.Levels.Junting",
+        "XunJiYiDa.Levels.Junting.XR",
         "Unity.XR.Interaction.Toolkit",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

@@ -5,6 +5,7 @@
         "TrackingNIU.Common",
         "TrackingNIU.XR",
         "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
         "XunJiYiDa.Levels.Shared.XR",
         "XunJiYiDa.Levels.Shared.Core",
         "XunJiYiDa.Levels.Junting"

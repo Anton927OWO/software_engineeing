@@ -15,6 +15,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using XunJiYiDa.Levels.Finale;
 using XunJiYiDa.Levels.Finale.XR;
+using XunJiYiDa.Levels.Junting;
+using XunJiYiDa.Levels.Junting.XR;
 using XunJiYiDa.Levels.Shared.XR;
 using XunJiYiDa.Levels.Timeline.XR;
 using XunJiYiDa.Levels.Train;
@@ -206,12 +208,71 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             Assert.That(exited.Cleared, Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator DeerStandUpReachMarshWithoutSpendingTimeAndRewardIsShown()
+        {
+            yield return Open(LevelId.Deer, 30f);
+            var controller = XRLevelRoot.Current.GetComponent<DeerXRController>();
+            var board = Field<DeerBoard>(controller, "board");
+            var sandbox = Field<DeerXRSandbox>(controller, "sandbox");
+            var fences = Field<XRGrabbable[]>(sandbox, "fences");
+            var herd = Field<Transform[]>(sandbox, "deer");
+            Click("開始");
+            yield return null;
+            yield return null;
+
+            foreach (var item in herd.Concat(fences.Select(fence => fence.transform)))
+            {
+                var size = item.GetComponentsInChildren<Renderer>().Select(part => part.bounds)
+                    .Aggregate((all, part) => { all.Encapsulate(part); return all; }).size;
+                Assert.That(size.y, Is.GreaterThan(0.03f), item.name + "要站著，不能躺平");
+            }
+            Assert.That(herd.Select(item => item.localPosition.x), Is.Ordered.Descending, "三隻鹿依序在起點排隊");
+
+            var answer = new[] { new[] { 29, 45 }, new[] { 20, 30, 43 }, new[] { 30, 40, 53 } }[Array.IndexOf(DeerMap.Challenges, board.map)];
+            for (var i = 0; i < answer.Length; i++)
+            {
+                fences[i].transform.position = controller.transform.TransformPoint(
+                    new Vector3((answer[i] % 12 - 5.5f) * 0.06f, 0.04f, 0.015f + (2 - answer[i] / 12) * 0.06f));
+                typeof(DeerXRController).GetMethod("PlaceFence", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Invoke(controller, new object[] { i, fences[i] });
+            }
+            Assert.That(board.barriers, Is.EquivalentTo(answer));
+
+            var visual = fences[0].transform.GetChild(0);
+            fences[0].Interactable.activated.Invoke(new UnityEngine.XR.Interaction.Toolkit.ActivateEventArgs());
+            yield return WaitFor(() => Mathf.Approximately(Mathf.DeltaAngle(visual.localEulerAngles.y, 90f), 0f), 2f);
+            Assert.That(Mathf.DeltaAngle(visual.localEulerAngles.y, 90f), Is.EqualTo(0f).Within(0.1f), "按扳機鍵要轉 90 度");
+            Assert.That(board.barriers, Is.EquivalentTo(answer), "轉向只改外觀，不影響路線");
+
+            Click("讓鹿出發");
+            yield return null;
+            var clock = Attempt(controller).RemainingTime;
+            yield return WaitFor(() => FindButton("查看文物") != null, 25f);
+            Assert.That(board.arrived, Is.EqualTo(3));
+            Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "鹿走路時不消耗倒數");
+            Click("查看文物");
+            yield return null;
+            var exhibit = Field<ArtifactExhibit>(controller, "exhibit");
+            Assert.That(exhibit.IsLevelHidden, Is.True, "展示文物時要收起沙盤");
+            Assert.That(exhibit.Index, Is.EqualTo(0));
+            Assert.That(PanelText(), Does.Contain("金鯉魚").And.Not.Contain("本關得分"), "先看文物，再看分數");
+            Click("看分數");
+            yield return null;
+            Assert.That(PanelText(), Does.Contain("本關得分"));
+            Assert.That(exhibit.Index, Is.EqualTo(-1), "看分數時文物收起來");
+            Assert.That(exhibit.IsLevelHidden, Is.True, "沙盤不會再冒出來");
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
         private IEnumerator Open(LevelId level, float time)
         {
             exited = null;
             TeamSession.Begin(new LevelContext(LevelCatalog.Get(level), isTestRun: true, timeLimitOverride: time),
                 (result, _) => exited = result);
-            var path = $"Assets/Levels/{level}/XR/L_{level}_XR.unity";
+            var folder = level == LevelId.Deer ? "Junting" : level.ToString();
+            var path = $"Assets/Levels/{folder}/XR/L_{level}_XR.unity";
             EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
             yield return WaitFor(() => FindButton("開始") != null, 8f);
         }
