@@ -10,7 +10,7 @@ namespace XunJiYiDa.Levels.Dig.XR
     public sealed class DigXRGrayboxUI : MonoBehaviour
     {
         [SerializeField] private DigXRFlow flow;
-        [SerializeField] private DigArtifactExhibit exhibit;
+        [SerializeField] private ArtifactExhibit exhibit;
         [SerializeField] private Vector3 panelPosition = new Vector3(0, .035f, .31f);
         [SerializeField] private Vector3 panelRotation = new Vector3(60, 0, 0);
         [SerializeField, Range(.3f, 1)] private float panelScale = .75f;
@@ -23,6 +23,9 @@ namespace XunJiYiDa.Levels.Dig.XR
         [SerializeField, Range(.1f, .5f), Tooltip("文物中心比眼睛低多少")] private float exhibitBelowEyes = .21f;
         [SerializeField, Range(.5f, 1.2f)] private float exhibitPanelDistance = .78f;
         [SerializeField, Range(0, .3f), Tooltip("說明面板底邊比眼睛低多少")] private float exhibitPanelBelowEyes = .07f;
+        [Header("桌面比較高時，閱讀頁面不能插進土堆")]
+        [SerializeField, Range(0, .3f), Tooltip("面板底邊至少比桌面高多少")] private float panelClearance = .10f;
+        [SerializeField, Range(0, .4f), Tooltip("展示文物的中心至少比桌面高多少")] private float exhibitClearance = .16f;
         WorldPanel panel;
         Vector3 basePanelScale, introductionCenter;
         Quaternion introductionRotation;
@@ -118,7 +121,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                     // 文物在下、說明在上，兩者都落在正前方的舒適視野內。
                     panel.transform.localScale = basePanelScale * introductionScale;
                     panel.transform.rotation = Quaternion.LookRotation(readingForward, Vector3.up);
-                    panel.transform.position = readingEyes + readingForward * exhibitPanelDistance - Vector3.up * exhibitPanelBelowEyes;
+                    panel.transform.position = readingEyes + readingForward * exhibitPanelDistance + Vector3.up * (ExhibitLift() - exhibitPanelBelowEyes);
                     return;
                 }
                 var forward = readingForward;
@@ -128,9 +131,14 @@ namespace XunJiYiDa.Levels.Dig.XR
                 panel.transform.localScale = basePanelScale * introductionScale;
                 panel.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
                 float height = ((RectTransform)panel.transform).rect.height * panel.transform.lossyScale.y;
-                panel.transform.position = readingEyes + direction * introductionDistance - panel.transform.up * height * .5f;
+                var bottom = readingEyes + direction * introductionDistance - panel.transform.up * height * .5f;
+                bottom.y = Mathf.Max(bottom.y, transform.position.y + panelClearance);
+                panel.transform.position = bottom;
             }
         }
+
+        /// <summary>桌面離眼睛太近時，文物與說明一起往上移，底座才不會陷進桌面。</summary>
+        float ExhibitLift() => Mathf.Max(0, transform.position.y + exhibitClearance - (readingEyes.y - exhibitBelowEyes));
 
         /// <summary>記下這一頁出現時的眼睛位置與水平朝向。頭部還沒有追蹤資料時回傳 false。</summary>
         bool PlaceReadingPage()
@@ -161,7 +169,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             panel.ClearButtons();
             SetText($"{card.Title}｜{index + 1}/{flow.Knowledge.Count}", card.Body);
             if (exhibit != null && PlaceReadingPage())
-                exhibit.Show(index, readingEyes + readingForward * exhibitDistance - Vector3.up * exhibitBelowEyes, readingEyes);
+                exhibit.Show(index, readingEyes + readingForward * exhibitDistance + Vector3.up * (ExhibitLift() - exhibitBelowEyes), readingEyes);
             if (index > 0) ViewButton("上一頁", () => ShowKnowledge(index - 1));
             if (index + 1 < flow.Knowledge.Count) ViewButton("下一頁", () => ShowKnowledge(index + 1));
             else panel.AddButton("完成關卡", Continue);
@@ -195,7 +203,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 // 保留原有0.5秒過渡；收起探坑並宣布成功，按下按鈕才開始介紹文物。得分交給最後統一結算。
                 if (Time.unscaledTime < successPanelAt) return;
                 shownState = DigChallengeState.Succeeded;
-                if (exhibit != null) exhibit.HidePit();
+                if (exhibit != null) exhibit.HideLevel();
                 auxiliaryPage = true;
                 SetText("考古成功！", $"三件文物都順利出土了！\n剩餘 {Math.Ceiling(flow.Result.RemainingTime)} 秒　損傷 {flow.Result.DamageCount}/3");
                 ViewButton("查看文物", () => ShowKnowledge(0));

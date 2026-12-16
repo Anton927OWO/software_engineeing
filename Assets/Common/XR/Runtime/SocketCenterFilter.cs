@@ -3,10 +3,11 @@ using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
-namespace XunJiYiDa.Levels.Timeline.XR
+namespace TrackingNIU.XR
 {
+    /// <summary>插槽排得很近時，物件可能同時碰到兩個；只讓物件中心所在的插槽接手。</summary>
     [RequireComponent(typeof(XRSocketInteractor))]
-    public sealed class TimelineXRSocketFilter : MonoBehaviour, IXRHoverFilter, IXRSelectFilter
+    public sealed class SocketCenterFilter : MonoBehaviour, IXRHoverFilter, IXRSelectFilter
     {
         [SerializeField] private Vector2 halfSize = new Vector2(0.075f, 0.065f);
 
@@ -34,7 +35,7 @@ namespace XunJiYiDa.Levels.Timeline.XR
 
         private bool IsCentered(Transform item)
         {
-            // 卡片邊緣可能碰到相鄰插槽，只讓卡片中心所在的槽接手。
+            // 物件邊緣可能碰到相鄰插槽，只看中心落在哪一個。
             var position = transform.InverseTransformPoint(item.position);
             return Mathf.Abs(position.x) <= halfSize.x && Mathf.Abs(position.z) <= halfSize.y;
         }

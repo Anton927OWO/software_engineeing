@@ -44,9 +44,13 @@ namespace TrackingNIU.XR
         {
             // 在 Start 判斷：單獨打開關卡測試時，LevelTestLauncher 在 Awake 才開始關卡。
             // 只有正在進行的關卡場景要先隱藏；地圖等其他場景照常顯示。
-            _contentHidden = hideUntilStarted && IsActiveLevelScene();
+            var isLevel = IsActiveLevelScene();
+            _contentHidden = hideUntilStarted && isLevel;
             if (TableAnchor.Current != null)
+            {
+                TableAnchor.Current.SetLevelActive(isLevel);
                 TableAnchor.Current.SetHiddenByLevel(_contentHidden);
+            }
             if (_contentHidden)
                 HideContent();
         }
@@ -134,10 +138,14 @@ namespace TrackingNIU.XR
 
         void OnDestroy()
         {
-            if (Current == this)
-                Current = null;
+            if (Current != this)
+                return;
+            Current = null;
+            if (TableAnchor.Current == null)
+                return;
+            TableAnchor.Current.SetLevelActive(false);
             // 還沒按開始就離開（重試、離開關卡）時，檯面要恢復顯示。
-            if (_contentHidden && TableAnchor.Current != null)
+            if (_contentHidden)
                 TableAnchor.Current.SetHiddenByLevel(false);
         }
 

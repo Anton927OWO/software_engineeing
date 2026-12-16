@@ -120,6 +120,11 @@ namespace TrackingNIU.XR
             transform.SetParent(_homeParent, true);
             transform.localPosition = _homeLocalPosition;
             transform.localRotation = _homeLocalRotation;
+            if (!isActiveAndEnabled)
+                return;
+            // 剛從插槽拿回來時，插槽還以為物件在裡面，先等它確認離開。
+            _moving = StartCoroutine(SettleAtHome());
+            IsReturning = true;
         }
 
         /// <summary>鎖在指定位置，之後不能再抓。target 為 null 時鎖在目前位置。</summary>

@@ -9,7 +9,6 @@ namespace XunJiYiDa.Levels.Dig.XR
     {
         readonly Dictionary<Renderer, bool> renderStates = new Dictionary<Renderer, bool>();
         TableAnchor table;
-        bool handleWasActive;
         bool initialized;
 
         void LateUpdate()
@@ -19,13 +18,10 @@ namespace XunJiYiDa.Levels.Dig.XR
                 table = MRCore.Instance != null ? MRCore.Instance.Table : null;
                 if (table == null) return;
                 foreach (var renderer in table.GetComponentsInChildren<Renderer>(true)) renderStates[renderer] = renderer.enabled;
-                var handle = table.GetComponentInChildren<TableMoveHandle>(true);
-                handleWasActive = handle != null && handle.gameObject.activeSelf;
                 initialized = true;
             }
             if (table == null) return;
             foreach (var pair in renderStates) if (pair.Key != null) pair.Key.enabled = false;
-            table.SetHandleVisible(false);
         }
 
         void OnDisable()
@@ -33,7 +29,6 @@ namespace XunJiYiDa.Levels.Dig.XR
             foreach (var pair in renderStates)
                 if (pair.Key != null && (table == null || !table.IsRealTable ||
                     pair.Key.GetComponentInParent<TableMoveHandle>(true) != null)) pair.Key.enabled = pair.Value;
-            if (table != null) table.SetHandleVisible(handleWasActive);
             renderStates.Clear(); initialized = false; table = null;
         }
     }

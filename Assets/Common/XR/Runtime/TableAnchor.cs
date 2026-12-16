@@ -30,9 +30,13 @@ namespace TrackingNIU.XR
         [SerializeField] float minHeight = 0.7f;
         [SerializeField] float maxHeight = 1.0f;
 
+        [SerializeField, Min(0f), Tooltip("用把手移動時，桌面至少要比眼睛低多少。太高會看不清前後，面板也會卡進桌上的內容")]
+        float handleBelowHead = 0.35f;
+
         bool _placed;
         bool _hiddenByLevel;
-        bool _handleWasActive = true;
+        bool _handleWanted = true;
+        bool _levelActive;
 
         public static TableAnchor Current { get; private set; }
 
@@ -98,22 +102,43 @@ namespace TrackingNIU.XR
         }
 
         /// <summary>
-        /// 關卡介紹期間暫時隱藏虛擬檯面與移動把手，按「開始」後恢復。由 XRLevelRoot 呼叫。
+        /// 關卡介紹期間暫時隱藏虛擬檯面，按「開始」後恢復。由 XRLevelRoot 呼叫。
         /// </summary>
         public void SetHiddenByLevel(bool hidden)
         {
-            if (hidden && !_hiddenByLevel)
-                _handleWasActive = moveHandle != null && moveHandle.activeSelf;
             _hiddenByLevel = hidden;
             SetRenderersVisible(!hidden && !IsRealTable);
-            if (moveHandle != null)
-                moveHandle.SetActive(!hidden && _handleWasActive);
+            RefreshHandle();
+        }
+
+        /// <summary>
+        /// 關卡進行中不顯示移動把手，避免射線瞄到它而抓不到關卡物件；桌面在地圖調整。
+        /// 關卡中需要重新擺放時，按右手 B 鍵。由 XRLevelRoot 呼叫。
+        /// </summary>
+        public void SetLevelActive(bool active)
+        {
+            _levelActive = active;
+            RefreshHandle();
+        }
+
+        /// <summary>把手能拉到的高度，不超過眼睛下方一段距離。</summary>
+        public Vector3 ClampToReach(Vector3 position, Transform head)
+        {
+            if (head != null)
+                position.y = Mathf.Min(position.y, head.position.y - handleBelowHead);
+            return position;
         }
 
         public void SetHandleVisible(bool visible)
         {
+            _handleWanted = visible;
+            RefreshHandle();
+        }
+
+        void RefreshHandle()
+        {
             if (moveHandle != null)
-                moveHandle.SetActive(visible);
+                moveHandle.SetActive(_handleWanted && !_hiddenByLevel && !_levelActive);
         }
 
         void SetRenderersVisible(bool visible)

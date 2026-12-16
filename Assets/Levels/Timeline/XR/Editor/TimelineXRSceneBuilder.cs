@@ -66,7 +66,7 @@ namespace XunJiYiDa.Levels.Timeline.XR.Editor
                 XRLevelPrefabBuilder.Label(root.transform, new Vector3(x, .0245f, .163f),
                     new Vector2(.15f, .033f), id, 26f);
                 slots[index] = MakeSocket(slot.gameObject, .061f, new[] { id }, true, true, slot);
-                slot.gameObject.AddComponent<TimelineXRSocketFilter>();
+                slot.gameObject.AddComponent<SocketCenterFilter>();
             }
 
             SetRefs(controller, "cards", cards.Cast<Object>().ToArray());

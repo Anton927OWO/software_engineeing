@@ -166,8 +166,8 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Assert.IsFalse(ui.Panel.GetComponentsInChildren<Button>().Any(button => button.GetComponentInChildren<TMP_Text>().text == "繼續"),
                 "沿用2D知識卡完成後才繼續的UI入口。");
             Assert.That(Text(), Does.Contain("考古成功"));
-            var exhibit = ui.GetComponentInChildren<DigArtifactExhibit>(true);
-            Assert.IsTrue(exhibit.IsPitHidden, "宣布成功時就要收起土層與刷子。");
+            var exhibit = ui.GetComponentInChildren<ArtifactExhibit>(true);
+            Assert.IsTrue(exhibit.IsLevelHidden, "宣布成功時就要收起土層與刷子。");
             Assert.IsFalse(controller.transform.root.GetComponentInChildren<DigSoilMeshView>().GetComponent<Renderer>().enabled);
             Assert.That(exhibit.Index, Is.EqualTo(-1));
             Click("查看文物"); yield return null;
@@ -191,7 +191,7 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Assert.IsFalse(flow.Continue());
         }
 
-        void AssertExhibitAndTextInView(DigArtifactExhibit exhibit)
+        void AssertExhibitAndTextInView(ArtifactExhibit exhibit)
         {
             var head = MRCore.Instance.Head;
             var panel = (RectTransform)ui.Panel.transform;
