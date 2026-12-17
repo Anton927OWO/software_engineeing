@@ -105,17 +105,19 @@ namespace TrackingNIU
         /// 只從可以遊玩的關卡中抽（MR 原型用來排除還沒有 MR 版的關卡）。
         /// 可玩的關卡不夠時抽到幾關算幾關；某個階段一關都沒有時，完成前一階段後直接跳過。
         /// </param>
-        public GameRun(bool includeFinalsLevels, Random random, Func<LevelId, bool> isPlayable)
+        /// <param name="lastRun">上一局抽到的關卡，這一局優先抽其他的；null 代表不考慮。</param>
+        public GameRun(bool includeFinalsLevels, Random random, Func<LevelId, bool> isPlayable,
+            ICollection<LevelId> lastRun = null)
         {
-            IndoorLevels = DrawUpTo(LevelPool.Indoor, IndoorDrawCount, includeFinalsLevels, random, isPlayable);
-            OutdoorLevels = DrawUpTo(LevelPool.Outdoor, OutdoorDrawCount, includeFinalsLevels, random, isPlayable);
+            IndoorLevels = DrawUpTo(LevelPool.Indoor, IndoorDrawCount, includeFinalsLevels, random, isPlayable, lastRun);
+            OutdoorLevels = DrawUpTo(LevelPool.Outdoor, OutdoorDrawCount, includeFinalsLevels, random, isPlayable, lastRun);
         }
 
         static List<LevelId> DrawUpTo(LevelPool pool, int count, bool includeFinalsLevels, Random random,
-            Func<LevelId, bool> isPlayable)
+            Func<LevelId, bool> isPlayable, ICollection<LevelId> lastRun)
         {
             var levels = LevelDraw.GetPool(pool, includeFinalsLevels, isPlayable);
-            return LevelDraw.Draw(levels, Math.Min(count, levels.Count), random);
+            return LevelDraw.Draw(levels, Math.Min(count, levels.Count), random, lastRun);
         }
 
         public LevelStatus GetStatus(LevelId levelId)

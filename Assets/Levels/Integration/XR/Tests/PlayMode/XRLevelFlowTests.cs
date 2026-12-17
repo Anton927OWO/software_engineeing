@@ -431,6 +431,32 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             }
         }
 
+        /// <summary>
+        /// 頭盔上的文字是在內容藏起來之後才產生的（編輯器比較早），粗體字的子物件會跟著關閉。
+        /// 這裡在隱藏期間重新產生一次文字，重現頭盔的順序；按開始後每個字都要看得到。
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TextBuiltWhileTheLevelIsHiddenStillAppearsAfterStart()
+        {
+            foreach (var level in new[] { LevelId.Strata, LevelId.Deer, LevelId.Timeline, LevelId.Train })
+            {
+                yield return Open(level, 30f);
+                yield return null;
+                Assert.That(XRLevelRoot.Current.IsContentHidden, Is.True);
+                var texts = XRLevelRoot.Current.GetComponentsInChildren<TMPro.TextMeshPro>();
+                Assert.That(texts, Is.Not.Empty, level.ToString());
+                foreach (var text in texts)
+                    text.ForceMeshUpdate();
+                Click("開始");
+                yield return null;
+                foreach (var text in texts.Where(text => text.GetComponent<Renderer>().enabled))
+                foreach (var part in text.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+                    Assert.That(part.renderer.enabled, Is.True, $"{level}「{text.text}」看不到");
+                TeamSession.Report(new TeamResult());
+                TeamSession.Exit();
+            }
+        }
+
         /// <summary>文物 → 分數 → 再看文物 → 分數。</summary>
         private static IEnumerator ViewRewardTwiceThenScore(XRLevelController controller, string artifact)
         {

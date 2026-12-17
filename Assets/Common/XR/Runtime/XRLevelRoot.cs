@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace TrackingNIU.XR
@@ -77,8 +78,10 @@ namespace TrackingNIU.XR
             _contentHidden = false;
             foreach (var pair in _hiddenRenderers)
             {
-                if (pair.Key != null)
-                    pair.Key.enabled = pair.Value;
+                if (pair.Key == null)
+                    continue;
+                pair.Key.enabled = pair.Value;
+                ShowSubText(pair.Key);
             }
             foreach (var pair in _hiddenColliders)
             {
@@ -89,6 +92,18 @@ namespace TrackingNIU.XR
             _hiddenColliders.Clear();
             if (TableAnchor.Current != null)
                 TableAnchor.Current.SetHiddenByLevel(false);
+        }
+
+        /// <summary>
+        /// 粗體與備用字型的字，是由 TextMeshPro 另外產生的子物件來畫，而且產生時會跟著主文字的顯示狀態。
+        /// 在頭盔上，文字是藏起來之後才產生的，子物件一開始就是關閉的，HideContent 不會記到它，所以要另外打開。
+        /// </summary>
+        static void ShowSubText(Renderer text)
+        {
+            if (!text.enabled || !text.TryGetComponent<TextMeshPro>(out _))
+                return;
+            foreach (var part in text.GetComponentsInChildren<TMP_SubMesh>(true))
+                part.renderer.enabled = true;
         }
 
         void HideContent()
