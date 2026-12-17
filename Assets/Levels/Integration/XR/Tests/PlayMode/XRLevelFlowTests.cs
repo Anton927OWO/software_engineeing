@@ -102,6 +102,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
 
             Assert.That(TeamSession.HasReported, Is.False, "最後一張要先停在說明");
             yield return WaitFor(() => FindButton("查看文物") != null);
+            yield return null; // 舊按鈕在這一幀結束才真的移除
             Assert.That(FindButton("暫停"), Is.Null, "完成後不再顯示暫停");
             Click("查看文物");
             yield return WaitFor(() => TeamSession.HasReported);
@@ -297,6 +298,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             yield return null;
             var clock = Attempt(controller).RemainingTime;
             yield return WaitFor(() => FindButton("查看文物") != null, 25f);
+            yield return null; // 舊按鈕在這一幀結束才真的移除
             Assert.That(board.arrived, Is.EqualTo(3));
             Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "鹿走路時不消耗倒數");
             Assert.That(FindButton("暫停"), Is.Null, "完成後不再顯示暫停");
@@ -393,7 +395,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             }
             yield return WaitFor(() => FindButton("下一步") != null, 8f);
             Assert.That(MusicPlayer.IsPlaying, Is.True, "序章要有音樂");
-            Assert.That(MusicPlayer.Current, Is.Not.SameAs(title));
+            Assert.That(MusicPlayer.Current, Is.Not.EqualTo(title));
             Object.Destroy(GameManager.Instance.gameObject);
         }
 
@@ -405,10 +407,27 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
                 yield return Open(level, 30f, level == LevelId.Prologue ? "下一步" : "開始");
                 var music = Object.FindAnyObjectByType<SceneMusic>();
                 Assert.That(music, Is.Not.Null, level + " 沒有指定背景音樂");
-                Assert.That(MusicPlayer.Current, Is.SameAs(music.Clip).And.Not.Null, level.ToString());
+                Assert.That(MusicPlayer.Current, Is.EqualTo(music.Clip).And.Not.Null, level.ToString());
                 Assert.That(MusicPlayer.IsPlaying, Is.True, level + " 的音樂沒有在播");
                 TeamSession.Report(new TeamResult());
                 TeamSession.Exit();
+            }
+        }
+
+        /// <summary>不管玩家面向哪裡，光都要從玩家這一側照到桌上，面前的書頁才不會背光。</summary>
+        [UnityTest]
+        public IEnumerator LightFollowsTheTableSoReadingPagesAreNeverBacklit()
+        {
+            yield return Open(LevelId.Prologue, 0f, "下一步");
+            yield return null;
+            var light = MRCore.Instance.GetComponentsInChildren<Light>().Single(item => item.type == LightType.Directional);
+            foreach (var yaw in new[] { 0f, 90f, 180f, 270f })
+            {
+                var table = TableAnchor.Current;
+                table.SetPose(table.transform.position, Quaternion.Euler(0f, yaw, 0f));
+                yield return null;
+                var page = -table.transform.forward; // 書頁正面朝向玩家
+                Assert.That(Vector3.Dot(page, -light.transform.forward), Is.GreaterThan(0.3f), $"桌面轉 {yaw} 度時書頁背光");
             }
         }
 

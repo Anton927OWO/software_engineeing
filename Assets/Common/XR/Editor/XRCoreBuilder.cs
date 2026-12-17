@@ -185,14 +185,15 @@ namespace TrackingNIU.XR.Editor
             eventSystem.AddComponent<EventSystem>();
             eventSystem.AddComponent<XRUIInputModule>();
 
+            var table = BuildTable(root.transform);
+
+            // 光掛在桌面底下：桌面會轉向玩家，光要跟著轉，不然面向別的方向時書頁和面前的物件會背光變暗。
             var light = new GameObject("Directional Light").AddComponent<Light>();
-            light.transform.SetParent(root.transform, false);
+            light.transform.SetParent(table.transform, false);
             light.transform.localRotation = Quaternion.Euler(50f, -30f, 0f);
             light.type = LightType.Directional;
             light.intensity = 1.1f;
             light.shadows = LightShadows.None;
-
-            var table = BuildTable(root.transform);
 
             var detector = root.AddComponent<TableDetector>();
             SetRef(detector, "planeManager", planes);
