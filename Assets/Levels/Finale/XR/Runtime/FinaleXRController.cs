@@ -48,6 +48,7 @@ namespace XunJiYiDa.Levels.Finale.XR
         protected override string Knowledge => board.IsComplete ? "" : "時間到了，還有文物沒找到線索。\n再試一次！";
         // 最後一對先看完介紹，按按鈕才看分數，這段時間不倒數。
         protected override bool IsClockRunning => !board.IsComplete;
+        protected override bool IsFinished => board.IsComplete;
         protected override string NextLabel => board.IsComplete ? "看分數" : null;
         protected override int MatchedPairs => board.MatchedPairs;
 

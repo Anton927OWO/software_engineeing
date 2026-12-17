@@ -56,15 +56,18 @@ namespace XunJiYiDa.Levels.Strata.XR
             panel.ClearButtons();
             Text("通關", $"本關得分 {controller.Result.Score.Total} 分");
             panel.AddButton("繼續", () => controller.Continue());
+            Navigate("再看文物", () => ShowKnowledge(0));
         }
         void Refresh()
         {
             if (panel == null || controller.Rule == null) return;
             var rule = controller.Rule;
+            // 正在載入下一個場景，面板先收起來；單關測試沒有下一個場景，所以留著說明。
+            if (controller.HasExited && !controller.Result.IsTestRun) { panel.Hide(); return; }
             if (controller.HasExited)
             {
                 panel.ClearButtons(); if (exhibit != null) exhibit.Hide();
-                Text(controller.Result.IsTestRun ? "單關測試結束" : "返回地圖", controller.Result.IsTestRun ? "可以停止 Play。" : "本關已結束。");
+                Text("單關測試結束", "可以停止 Play。");
                 return;
             }
             if (exhibitPage >= 0) return;
@@ -87,8 +90,8 @@ namespace XunJiYiDa.Levels.Strata.XR
                     return;
                 case StrataPhase.TimedOut:
                 case StrataPhase.Abandoned:
+                    panel.AddButton("再玩一次", () => controller.Retry());
                     panel.AddButton("繼續", () => controller.Continue());
-                    panel.AddButton("重試", () => controller.Retry());
                     return;
                 case StrataPhase.Observation:
                     panel.AddButton("缺乏明顯的人類活動", () => controller.AnswerObservation(true));
@@ -97,7 +100,8 @@ namespace XunJiYiDa.Levels.Strata.XR
                 case StrataPhase.ObservationReveal: panel.AddButton("修復陶片", () => controller.Next()); break;
                 case StrataPhase.PatternReveal: panel.AddButton(rule.PatternCount == 3 ? "完成修復" : "下一塊", () => controller.Next()); break;
             }
-            panel.AddButton("暫停", () => controller.SetPaused(true));
+            // 三塊都修好就算完成，不再需要暫停。
+            if (!controller.IsRepaired) panel.AddButton("暫停", () => controller.SetPaused(true));
         }
         string Header(StrataChallengeRule rule)
         {

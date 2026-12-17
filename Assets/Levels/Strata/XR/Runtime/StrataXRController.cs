@@ -37,6 +37,8 @@ namespace XunJiYiDa.Levels.Strata.XR
         public StrataXRContent Content => content;
         public StrataXRResult Result { get; private set; }
         public bool HasExited { get; private set; }
+        /// <summary>三塊陶片都修好，只剩按「完成修復」。</summary>
+        public bool IsRepaired => Rule != null && Rule.Phase == StrataPhase.PatternReveal && Rule.PatternCount == 3;
         public IReadOnlyList<XRGrabbable> Artifacts => artifacts;
         public IReadOnlyList<XRGrabbable> Patterns => patterns;
         public IReadOnlyList<XRSnapSocket> Layers => layers;
@@ -203,7 +205,7 @@ namespace XunJiYiDa.Levels.Strata.XR
         }
         public void TogglePause()
         {
-            if (Rule == null) return;
+            if (Rule == null || IsRepaired) return;
             if (Rule.Phase == StrataPhase.Paused) SetPaused(false); else SetPaused(true);
         }
         void PauseForTable() => SetPaused(true);

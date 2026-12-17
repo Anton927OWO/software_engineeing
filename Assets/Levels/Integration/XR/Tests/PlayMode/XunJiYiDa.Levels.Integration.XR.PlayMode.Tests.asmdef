@@ -13,6 +13,7 @@
         "XunJiYiDa.Levels.Train.XR",
         "XunJiYiDa.Levels.Junting",
         "XunJiYiDa.Levels.Junting.XR",
+        "XunJiYiDa.Levels.Prologue.XR",
         "Unity.XR.Interaction.Toolkit",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

@@ -43,7 +43,7 @@ namespace XunJiYiDa.Levels.Strata.XR
                 else if (previous == StrataPhase.Ready && levelBgm != null && !music.isPlaying) music.Play();
                 if (!enteredPatterns && rule.Phase == StrataPhase.Patterns) { enteredPatterns = true; Play(stageSwitch, .5f); }
             }
-            else music.Stop();
+            else if (rule.Phase != StrataPhase.Succeeded) music.Stop(); // 過關後看文物時音樂繼續
             if (rule.HasEnded) Play(rule.Phase == StrataPhase.Succeeded ? correct : failure);
             previous = rule.Phase;
         }

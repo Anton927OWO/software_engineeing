@@ -103,7 +103,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                     else if (!music.isPlaying) music.Play();
                 }
                 else if (rule.State == DigChallengeState.Paused) music.Pause();
-                else music.Stop();
+                else if (rule.State != DigChallengeState.Succeeded) music.Stop(); // 過關後看文物時音樂繼續
                 if (rule.HasEnded) Play(rule.State == DigChallengeState.Succeeded ? challengeSuccess : challengeFailure,
                     rule.State == DigChallengeState.Succeeded ? .7f : .6f);
                 lastState = rule.State;

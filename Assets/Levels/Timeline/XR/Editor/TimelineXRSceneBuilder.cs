@@ -1,6 +1,7 @@
 using System.Linq;
 using TrackingNIU;
 using TrackingNIU.XR;
+using TrackingNIU.XR.Editor;
 using UnityEditor;
 using UnityEngine;
 using XunJiYiDa.Levels.Shared.XR.Editor;
@@ -71,6 +72,10 @@ namespace XunJiYiDa.Levels.Timeline.XR.Editor
 
             SetRefs(controller, "cards", cards.Cast<Object>().ToArray());
             SetRefs(controller, "slots", slots.Cast<Object>().ToArray());
+            SetRef(controller, "exhibit", ArtifactExhibitBuilder.Create(root.transform,
+                new[] { AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedModelUtility.ArtifactFolder + "WoodenDiscCarved.prefab") },
+                Folder + "/Materials"));
+            AddMusic(root.transform, "Kistol - Snowfall (Looped ver.).ogg", .37f);
             SaveScene(scene, Folder + "/L_Timeline_XR.unity", addToBuild: false);
             AssetDatabase.SaveAssets();
         }

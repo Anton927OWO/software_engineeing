@@ -21,9 +21,11 @@ namespace XunJiYiDa.Levels.Timeline.XR
         protected override string Message => feedback;
         protected override string Knowledge => rule.Complete ? null : $"還有 {slots.Length - rule.Count} 張校史卡沒放好。";
 
-        // 最後一張放對後先停在說明，玩家按「看結果」才結算。
+        // 最後一張放對後先停在說明，玩家按「查看文物」才結算並展示。
+        protected override bool IsFinished => isFinished;
+        protected override string RewardText => "圓形木器，正面刻著兩道同心圓折線紋。\n圓框與細緻雕紋，展現木器的工藝特色。";
         protected override bool IsClockRunning => !isFinished;
-        protected override string NextLabel => isFinished ? "看結果" : null;
+        protected override string NextLabel => isFinished ? "查看文物" : null;
         protected override void OnNext()
         {
             if (IsPlaying && isFinished)

@@ -122,6 +122,13 @@ namespace TrackingNIU.XR
             buttonRow.gameObject.SetActive(false);
         }
 
+        /// <summary>只要按鈕、不要底板時關掉。按鈕本身的底色不受影響。</summary>
+        public void SetBackgroundVisible(bool visible)
+        {
+            if (TryGetComponent<Image>(out var background))
+                background.enabled = visible;
+        }
+
         public void Show() => gameObject.SetActive(true);
         public void Hide() => gameObject.SetActive(false);
     }

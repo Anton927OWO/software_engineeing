@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using UnityEngine;
 
@@ -10,10 +11,33 @@ namespace TrackingNIU.XR
     /// </summary>
     public sealed class MapXRController : MonoBehaviour
     {
+        [Serializable]
+        struct Track
+        {
+            public AudioClip clip;
+            [Range(0f, 1f)] public float volume;
+        }
+
         [SerializeField, Tooltip("面板底邊在桌面上的位置（桌面座標）")]
         Vector3 panelPosition = new Vector3(0f, 0.02f, 0.2f);
 
+        [SerializeField, Tooltip("結算時面板要抬高，讓出稱號牌與文物的位置")]
+        Vector3 resultsPanelPosition = new Vector3(0f, 0.20f, 0.24f);
+
+        [SerializeField, Tooltip("總結算的跳分、稱號與文物演出")]
+        FinalResultsShow results;
+
+        [SerializeField, Range(.5f, 1f), Tooltip("結算面板內容較多，縮小一點才不用抬頭看")]
+        float resultsPanelScale = 0.8f;
+
+        [Header("背景音樂")]
+        [SerializeField] Track titleMusic;
+        [SerializeField] Track mapMusic;
+        [SerializeField] Track resultsMusic;
+
+        bool _leaving;
         WorldPanel _panel;
+        Vector3 _panelScale;
         GameManager _manager;
 
         void Start()
@@ -23,6 +47,7 @@ namespace TrackingNIU.XR
                 Debug.LogWarning("[MR 地圖] GameManager 不是 MR 模式，進關時會載入 2D 版。請在 Boot 的 GameManager 勾選 Mixed Reality。");
 
             _panel = WorldPanel.Create(transform, panelPosition);
+            _panelScale = _panel.transform.localScale;
             _manager.RunChanged += Refresh;
             Refresh();
         }
@@ -31,28 +56,60 @@ namespace TrackingNIU.XR
         {
             if (_manager != null)
                 _manager.RunChanged -= Refresh;
+            MusicPlayer.Stop();
         }
 
         void Refresh()
         {
-            if (_panel == null)
+            if (_panel == null || _leaving)
                 return;
 
             _panel.ClearButtons();
+            _panel.transform.localPosition = panelPosition;
+            _panel.transform.localScale = _panelScale;
+            if (results != null)
+                results.Clear();
             var run = _manager.Run;
             if (run == null)
+            {
+                PlayMusic(titleMusic);
                 ShowTitle();
+            }
             else if (run.Phase == RunPhase.Finished)
+            {
+                PlayMusic(resultsMusic);
                 ShowResults(run);
+            }
             else
+            {
+                PlayMusic(mapMusic);
                 ShowMap(run);
+            }
+        }
+
+        static void PlayMusic(Track track) => MusicPlayer.Play(track.clip, track.volume);
+
+        /// <summary>進入關卡。載入場景期間先收起面板，避免抽關後的地圖面板閃一下。</summary>
+        void Enter(Action enter)
+        {
+            _leaving = true;
+            _panel.Hide();
+            if (results != null)
+                results.Clear();
+            enter();
+            if (LevelSession.IsActive)
+                return;
+            // 關卡沒有載入成功，把面板放回來。
+            _leaving = false;
+            _panel.Show();
+            Refresh();
         }
 
         void ShowTitle()
         {
             _panel.SetText("尋跡宜大",
                 "MR 原型\n用扳機鍵點按鈕，用手把側鍵抓東西。\n用側鍵抓住桌前的藍球，就能移動桌面。");
-            _panel.AddButton("開始遊戲", () => _manager.StartNewGame());
+            _panel.AddButton("開始遊戲", () => Enter(() => _manager.StartNewGame()));
             _panel.AddButton("跳過序章", () => _manager.StartNewGame(skipPrologue: true));
         }
 
@@ -74,7 +131,7 @@ namespace TrackingNIU.XR
                 var level = id;
                 var definition = LevelCatalog.Get(level);
                 if (_manager.HasLevelScene(level))
-                    _panel.AddButton(definition.DisplayName, () => _manager.EnterLevel(level));
+                    _panel.AddButton(definition.DisplayName, () => Enter(() => _manager.EnterLevel(level)));
                 else
                     _panel.AddButton(definition.DisplayName + "（模擬通關）", () => _manager.SimulateClear(level));
             }
@@ -83,19 +140,21 @@ namespace TrackingNIU.XR
 
         void ShowResults(GameRun run)
         {
-            var text = new StringBuilder();
-            foreach (var record in run.Records)
+            if (results == null)
             {
-                if (!record.Score.IsScored)
-                    continue;
-                text.Append(LevelCatalog.Get(record.LevelId).DisplayName).Append("　").Append(record.Score.Total).Append('\n');
+                _panel.SetText("旅程完成", $"總分 {run.TotalScore}｜{run.Title}");
+                AddResultButtons();
+                return;
             }
-            text.Append("總分 ").Append(run.TotalScore).Append("｜").Append(run.Title);
-            text.Append("\n遊玩時間 ").Append(Mathf.FloorToInt(_manager.PlayTime / 60f)).Append(" 分 ")
-                .Append(Mathf.FloorToInt(_manager.PlayTime % 60f)).Append(" 秒");
+            _panel.transform.localPosition = resultsPanelPosition;
+            _panel.transform.localScale = _panelScale * resultsPanelScale;
+            results.Play(_panel, run, _manager.PlayTime, AddResultButtons);
+        }
 
-            _panel.SetText("旅程完成", text.ToString());
-            _panel.AddButton("再玩一次", () => _manager.StartNewGame());
+        void AddResultButtons()
+        {
+            _panel.ClearButtons();
+            _panel.AddButton("再玩一次", () => Enter(() => _manager.StartNewGame()));
             _panel.AddButton("回到標題", () => _manager.ReturnToTitle());
         }
     }

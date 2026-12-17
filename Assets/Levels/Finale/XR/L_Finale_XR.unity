@@ -926,6 +926,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 122322458}
   m_Mesh: {fileID: 4300000, guid: 98435ae4e869e4b98917be921bc9bd76, type: 2}
+--- !u!1 &127188739
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 127188740}
+  - component: {fileID: 127188741}
+  m_Layer: 0
+  m_Name: SceneMusic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &127188740
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 127188739}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567733207}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &127188741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 127188739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 734bc692ec0743947ad169f91d29ffba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TrackingNIU.XR::TrackingNIU.XR.SceneMusic
+  clip: {fileID: 8300000, guid: 81ab6b84bd2c48cbb452c6b8179ed320, type: 3}
+  volume: 0.12
 --- !u!1 &161398570
 GameObject:
   m_ObjectHideFlags: 0
@@ -4203,6 +4249,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: XunJiYiDa.Levels.Finale.XR::XunJiYiDa.Levels.Finale.XR.FinaleXRController
   ui: {fileID: 119100787}
+  exhibit: {fileID: 0}
   cards:
   - {fileID: 1329456247}
   - {fileID: 2134858664}
@@ -4277,6 +4324,7 @@ Transform:
   - {fileID: 1736910209}
   - {fileID: 579357315}
   - {fileID: 800647738}
+  - {fileID: 127188740}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &579357314

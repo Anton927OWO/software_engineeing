@@ -17,6 +17,7 @@ using XunJiYiDa.Levels.Finale;
 using XunJiYiDa.Levels.Finale.XR;
 using XunJiYiDa.Levels.Junting;
 using XunJiYiDa.Levels.Junting.XR;
+using XunJiYiDa.Levels.Prologue.XR;
 using XunJiYiDa.Levels.Shared.XR;
 using XunJiYiDa.Levels.Timeline.XR;
 using XunJiYiDa.Levels.Train;
@@ -100,8 +101,11 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             }
 
             Assert.That(TeamSession.HasReported, Is.False, "最後一張要先停在說明");
-            Click("看結果");
+            yield return WaitFor(() => FindButton("查看文物") != null);
+            Assert.That(FindButton("暫停"), Is.Null, "完成後不再顯示暫停");
+            Click("查看文物");
             yield return WaitFor(() => TeamSession.HasReported);
+            yield return ViewRewardTwiceThenScore(controller, "木質圓形雕板");
             Assert.That(TeamSession.Result.Cleared, Is.True);
             Assert.That(TeamSession.Result.Mistakes, Is.EqualTo(1));
             Assert.That(exited, Is.Null, "結算後要等玩家選繼續");
@@ -143,6 +147,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             Assert.That(TeamSession.Result.Cleared, Is.False);
             Assert.That(TeamSession.Result.MatchedPairs, Is.EqualTo(1));
             Assert.That(TeamSession.Score.MatchBonus, Is.EqualTo(100));
+            Assert.That(FindButton("再玩一次"), Is.Not.Null, "失敗要能再玩一次");
             Click("繼續");
             Assert.That(exited.MatchedPairs, Is.EqualTo(1));
         }
@@ -176,9 +181,11 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var clock = Attempt(controller).RemainingTime;
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "看介紹時不倒數");
+            Assert.That(FindButton("暫停"), Is.Null, "完成後不再顯示暫停");
             Click("看分數");
             yield return null;
             Assert.That(TeamSession.Result.Cleared, Is.True);
+            Assert.That(FindButton("再玩一次"), Is.Null, "過關後不需要重玩");
             Assert.That(TeamSession.Score.MatchBonus, Is.EqualTo(board.Pairs * 100));
             Assert.That(PanelText(), Does.Contain("本關得分").And.Not.Contain("配對"));
             Click("繼續");
@@ -237,7 +244,10 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
                     yield return WaitFor(() => round.Phase == TrainPhase.Asking && socket.Socket.socketActive);
             }
 
+            yield return null;
+            Assert.That(FindButton("暫停"), Is.Null, "集滿車廂後不再顯示暫停");
             yield return WaitFor(() => TeamSession.HasReported, 12f);
+            yield return ViewRewardTwiceThenScore(controller, "瑪瑙珠");
             Assert.That(PanelText(), Does.Not.Contain(round.Current.explanation.Substring(0, 5)), "結算不混入最後一題的解說");
             Assert.That(PanelText(), Does.Contain("本關得分").And.Not.Contain("＝"), "結算只顯示總分");
             Assert.That(TeamSession.Result.Cleared, Is.True);
@@ -289,22 +299,142 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             yield return WaitFor(() => FindButton("查看文物") != null, 25f);
             Assert.That(board.arrived, Is.EqualTo(3));
             Assert.That(Attempt(controller).RemainingTime, Is.EqualTo(clock), "鹿走路時不消耗倒數");
+            Assert.That(FindButton("暫停"), Is.Null, "完成後不再顯示暫停");
             Click("查看文物");
-            yield return null;
-            var exhibit = Field<ArtifactExhibit>(controller, "exhibit");
-            Assert.That(exhibit.IsLevelHidden, Is.True, "展示文物時要收起沙盤");
-            Assert.That(exhibit.Index, Is.EqualTo(0));
-            Assert.That(PanelText(), Does.Contain("金鯉魚").And.Not.Contain("本關得分"), "先看文物，再看分數");
-            Click("看分數");
-            yield return null;
-            Assert.That(PanelText(), Does.Contain("本關得分"));
-            Assert.That(exhibit.Index, Is.EqualTo(-1), "看分數時文物收起來");
-            Assert.That(exhibit.IsLevelHidden, Is.True, "沙盤不會再冒出來");
+            yield return ViewRewardTwiceThenScore(controller, "金鯉魚");
             Click("繼續");
             Assert.That(exited.Cleared, Is.True);
         }
 
-        private IEnumerator Open(LevelId level, float time)
+        [UnityTest]
+        public IEnumerator PrologueBooksOpenRevealTextAndFlyIntoTheBox()
+        {
+            yield return Open(LevelId.Prologue, 0f, "下一步");
+            var controller = XRLevelRoot.Current.GetComponentInChildren<PrologueXRController>();
+            var landmarks = Field<CampusLandmark[]>(controller, "landmarks");
+            var slots = Field<Transform[]>(controller, "boxSlots");
+            Click("下一步");
+            Click("開始");
+            yield return new WaitForSecondsRealtime(1.2f);
+
+            var open = typeof(PrologueXRController).GetMethod("OpenBook", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (var i = 0; i < landmarks.Length; i++)
+            {
+                var book = landmarks[i].Book;
+                open.Invoke(controller, new object[] { landmarks[i] });
+                open.Invoke(controller, new object[] { landmarks[i] }); // 連碰兩次只能打開一本
+                yield return WaitFor(() => FindButton("全部顯示") != null);
+                Assert.That(FindButton("收進知識之林"), Is.Null, "內容還沒出現完不能收書");
+                Click("全部顯示");
+                yield return WaitFor(() => FindButton("收進知識之林") != null);
+                Assert.That(book.IsRevealed, Is.True);
+                foreach (var line in Field<TMPro.TMP_Text[]>(book, "lines"))
+                {
+                    line.ForceMeshUpdate();
+                    Assert.That(line.alpha, Is.EqualTo(1f));
+                    Assert.That(line.preferredWidth * 0.01f, Is.LessThan(0.222f), line.text + " 超出書頁");
+                }
+                Click("收進知識之林");
+                var slot = slots[i];
+                yield return WaitFor(() => book.transform.parent == slot);
+                Assert.That(Vector3.Distance(book.transform.position, slot.position), Is.LessThan(0.001f));
+                Assert.That(book.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "放進書箱時要縮回小書");
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            Assert.That(TeamSession.Result.Cleared, Is.True);
+            Click("繼續");
+            Assert.That(exited.Cleared, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FinalResultsCountUpThenShowTitleArtifactsAndButtons()
+        {
+            EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/Map_XR.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return WaitFor(() => FindButton("開始遊戲") != null, 8f);
+            var manager = GameManager.Instance;
+            var show = XRLevelRoot.Current.GetComponentInChildren<FinalResultsShow>(true);
+            Assert.That(Field<FinalResultsShow.Rank[]>(show, "ranks"), Has.Length.EqualTo(ScoreCalculator.TitleCount), "每種稱號都要有外觀");
+
+            manager.StartPreviewResults();
+            yield return null;
+            var total = manager.Run.TotalScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.That(PanelText(), Does.Not.Contain("總分 <mspace=.62em>" + total), "分數要從 0 往上跳");
+            Assert.That(FindButton("再玩一次"), Is.Null);
+            yield return WaitFor(() => show.IsFinished, 12f);
+            Assert.That(PanelText(), Does.Contain(total));
+            var plaque = Field<Transform>(show, "plaque");
+            Assert.That(plaque.gameObject.activeSelf, Is.True);
+            Assert.That(plaque.GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(manager.Run.Title));
+            Assert.That(show.GetComponentsInChildren<Transform>().Count(item => item.name == "Mount"), Is.EqualTo(manager.Run.CollectedArtifacts.Count));
+            Assert.That(FindButton("再玩一次"), Is.Not.Null);
+
+            manager.StartPreviewResults();
+            yield return null;
+            Click("跳過動畫");
+            Assert.That(show.IsFinished, Is.True);
+            Assert.That(PanelText(), Does.Contain(manager.Run.TotalScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)));
+            Object.Destroy(manager.gameObject);
+        }
+
+        /// <summary>按「開始遊戲」到序章載入完成之間，不能閃出地圖面板。</summary>
+        [UnityTest]
+        public IEnumerator StartingTheGameGoesStraightToThePrologueWithMusic()
+        {
+            EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/Map_XR.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return WaitFor(() => FindButton("開始遊戲") != null, 8f);
+            Assert.That(MusicPlayer.IsPlaying, Is.True, "標題要有音樂");
+            var title = MusicPlayer.Current;
+            var panel = XRLevelRoot.Current.GetComponentInChildren<WorldPanel>();
+            Click("開始遊戲");
+            while (panel != null)
+            {
+                Assert.That(panel.gameObject.activeInHierarchy, Is.False, "載入序章時不能再出現地圖面板");
+                yield return null;
+            }
+            yield return WaitFor(() => FindButton("下一步") != null, 8f);
+            Assert.That(MusicPlayer.IsPlaying, Is.True, "序章要有音樂");
+            Assert.That(MusicPlayer.Current, Is.Not.SameAs(title));
+            Object.Destroy(GameManager.Instance.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator EverySharedLevelPlaysItsOwnMusicFromTheIntroduction()
+        {
+            foreach (var level in new[] { LevelId.Prologue, LevelId.Deer, LevelId.Timeline, LevelId.Train, LevelId.Finale })
+            {
+                yield return Open(level, 30f, level == LevelId.Prologue ? "下一步" : "開始");
+                var music = Object.FindAnyObjectByType<SceneMusic>();
+                Assert.That(music, Is.Not.Null, level + " 沒有指定背景音樂");
+                Assert.That(MusicPlayer.Current, Is.SameAs(music.Clip).And.Not.Null, level.ToString());
+                Assert.That(MusicPlayer.IsPlaying, Is.True, level + " 的音樂沒有在播");
+                TeamSession.Report(new TeamResult());
+                TeamSession.Exit();
+            }
+        }
+
+        /// <summary>文物 → 分數 → 再看文物 → 分數。</summary>
+        private static IEnumerator ViewRewardTwiceThenScore(XRLevelController controller, string artifact)
+        {
+            var exhibit = Field<ArtifactExhibit>(controller, "exhibit");
+            for (var round = 0; round < 2; round++)
+            {
+                yield return null;
+                Assert.That(exhibit.IsLevelHidden, Is.True, "展示文物時要收起關卡內容");
+                Assert.That(exhibit.Index, Is.EqualTo(0));
+                Assert.That(exhibit.CurrentModel, Is.Not.Null);
+                Assert.That(PanelText(), Does.Contain(artifact).And.Not.Contain("本關得分"), "先看文物，再看分數");
+                Click("看分數");
+                yield return null;
+                Assert.That(PanelText(), Does.Contain("本關得分"));
+                Assert.That(exhibit.Index, Is.EqualTo(-1), "看分數時文物收起來");
+                Assert.That(FindButton("暫停"), Is.Null);
+                Assert.That(FindButton("再玩一次"), Is.Null, "過關後是回去看文物，不是重玩");
+                if (round == 0)
+                    Click("再看文物");
+            }
+        }
+
+        private IEnumerator Open(LevelId level, float time, string firstButton = "開始")
         {
             exited = null;
             TeamSession.Begin(new LevelContext(LevelCatalog.Get(level), isTestRun: true, timeLimitOverride: time),
@@ -312,7 +442,7 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
             var folder = level == LevelId.Deer ? "Junting" : level.ToString();
             var path = $"Assets/Levels/{folder}/XR/L_{level}_XR.unity";
             EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
-            yield return WaitFor(() => FindButton("開始") != null, 8f);
+            yield return WaitFor(() => FindButton(firstButton) != null, 8f);
         }
 
         private static void Drop(XRSnapSocket socket, XRGrabbable card, float x = 0f)
@@ -353,7 +483,16 @@ namespace XunJiYiDa.Levels.Integration.XR.PlayMode.Tests
         }
 
         private static T Field<T>(object instance, string name)
-            => (T)instance.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(instance);
+        {
+            // 共用欄位放在基底類別，要往上找。
+            for (var type = instance.GetType(); type != null; type = type.BaseType)
+            {
+                var field = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);
+                if (field != null)
+                    return (T)field.GetValue(instance);
+            }
+            throw new MissingFieldException(instance.GetType().Name, name);
+        }
 
         private static LocalSession Attempt(XRLevelController controller)
             => (LocalSession)typeof(XRLevelController).GetProperty("Attempt", BindingFlags.NonPublic | BindingFlags.Instance)

@@ -37,6 +37,13 @@ namespace TrackingNIU
 
         void Start()
         {
+            // MR 模式的標題在 Map_XR，這裡的 2D 畫面與音樂只會閃一下，所以整個關掉。
+            if (GameManager.Instance != null && GameManager.Instance.IsMixedReality)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+
             startButton.onClick.AddListener(OnStartClicked);
             quitButton.onClick.AddListener(OnQuitClicked);
             departButton.onClick.AddListener(OnDepartClicked);

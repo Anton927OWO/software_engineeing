@@ -67,6 +67,9 @@ namespace XunJiYiDa.Levels.Train.XR
         protected override string Knowledge => round.Carriages >= TrainRound.TargetCarriages ? null :
             $"還差 {TrainRound.TargetCarriages - round.Carriages} 節車廂就能發車。";
 
+        protected override bool IsFinished => round.Carriages >= TrainRound.TargetCarriages;
+        protected override string RewardText => "宜蘭農校遺址出土的珠飾，以六角管形最多。\n和玻璃、金屬飾品一起，展現當時的裝飾文化。";
+
         protected override bool IsClockRunning => IsAsking || round.Current == null;
 
         protected override string NextLabel => !isExplaining ? null :

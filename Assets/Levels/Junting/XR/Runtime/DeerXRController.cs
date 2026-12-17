@@ -22,7 +22,6 @@ namespace XunJiYiDa.Levels.Junting.XR
         };
 
         [SerializeField, Tooltip("沙盤上標示用的字型")] private TMP_FontAsset font;
-        [SerializeField] private ArtifactExhibit exhibit;
 
         private DeerBoard board;
         private DeerXRFences placement;
@@ -46,7 +45,8 @@ namespace XunJiYiDa.Levels.Junting.XR
         // 只有擺柵欄時計時，鹿走路時不扣玩家的時間。
         protected override bool IsClockRunning => !board.released;
         protected override string NextLabel => isFinished ? "查看文物" : board.released ? null : "讓鹿出發";
-        protected override bool HasReward => true;
+        protected override bool IsFinished => isFinished;
+        protected override string RewardText => "用銅線一圈圈纏繞編成的魚形飾物。\n名字有「金」，其實是銅線做的。";
 
         protected override void Prepare()
         {
@@ -148,21 +148,6 @@ namespace XunJiYiDa.Levels.Junting.XR
             }
             isFinished = true;
             message = XRText.Correct("三隻鹿都到草澤了！") + "\n你成功幫牠們找到路。";
-        }
-
-        protected override void PrepareReward() => exhibit.HideLevel();
-
-        protected override void ShowReward()
-        {
-            UI.ShowPage("金鯉魚", "用銅線一圈圈纏繞編成的魚形飾物。\n名字有「金」，其實是銅線做的。",
-                new Vector3(0f, 0.20f, 0.28f), ("看分數", (Action)(() =>
-                {
-                    exhibit.Hide();
-                    ShowScore();
-                })));
-            var viewer = MRCore.Instance != null && MRCore.Instance.Head != null
-                ? MRCore.Instance.Head.position : transform.TransformPoint(new Vector3(0f, 0.4f, -0.5f));
-            exhibit.Show(0, transform.TransformPoint(new Vector3(0f, 0.145f, 0f)), viewer);
         }
     }
 }

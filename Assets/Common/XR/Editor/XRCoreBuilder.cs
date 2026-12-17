@@ -320,6 +320,7 @@ namespace TrackingNIU.XR.Editor
             SaveScene(scene, DemoScenePath, addToBuild: false);
         }
 
+        [MenuItem(MenuRoot + "關卡/地圖與總結算（Map_XR）", priority = 19)]
         static void BuildMapScene()
         {
             if (!TryNewScene(out var scene))
@@ -327,7 +328,27 @@ namespace TrackingNIU.XR.Editor
             var root = CreateLevelRoot(TableSize);
             var controller = new GameObject("MapController").AddComponent<MapXRController>();
             controller.transform.SetParent(root.transform, false);
+            SetRef(controller, "results", FinalResultsBuilder.Create(root.transform));
+            SetMapMusic(controller);
             SaveScene(scene, MapScenePath);
+        }
+
+        /// <summary>曲子與音量沿用 2D 版的標題、地圖與結算。</summary>
+        public static void SetMapMusic(MapXRController controller)
+        {
+            var data = new SerializedObject(controller);
+            foreach (var (track, file, volume) in new[]
+            {
+                ("titleMusic", "Kistol - Snowfall (Looped ver.).ogg", .3f),
+                ("mapMusic", "Cakeflaps - Good Morning.ogg", .18f),
+                ("resultsMusic", "RandomMind - Medieval Victory Theme.mp3", .1f),
+            })
+            {
+                var property = data.FindProperty(track);
+                property.FindPropertyRelative("clip").objectReferenceValue = LoadMusic(file);
+                property.FindPropertyRelative("volume").floatValue = volume;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void EnableMixedRealityInBoot()

@@ -96,6 +96,8 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
             }
             Click("看分數"); yield return null;
             Assert.That(Text(), Does.Contain("本關得分 "+c.Result.Score.Total)); Assert.That(ui.GetComponentInChildren<ArtifactExhibit>(true).Index,Is.EqualTo(-1)); Fits();
+            Assert.IsTrue(Music().isPlaying,"過關後看文物時音樂繼續");
+            Click("再看文物"); yield return null; Assert.That(ui.GetComponentInChildren<ArtifactExhibit>(true).Index,Is.EqualTo(0));
             Assert.IsTrue(c.Continue()); Assert.IsFalse(c.Continue()); Assert.IsFalse(LevelSession.IsActive); yield return null;
         }
         [UnityTest] public IEnumerator WrongLayerSterileLayerAndPatternEjectCountOnlyOneEach()
@@ -148,7 +150,7 @@ namespace XunJiYiDa.Levels.Strata.XR.PlayMode.Tests
         {
             var context=LevelSession.Current; c.BeginPlay(); c.AdvanceForTests(90); yield return null;
             Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.TimedOut)); Assert.That(c.Result.Score.Total,Is.Zero); Assert.IsFalse(Music().isPlaying);
-            Click("重試"); yield return null; yield return null; yield return null; Bind();
+            Click("再玩一次"); yield return null; yield return null; yield return null; Bind();
             Assert.That(LevelSession.Current,Is.SameAs(context)); Assert.IsFalse(LevelSession.HasReported);
             Assert.That(c.Rule.Phase,Is.EqualTo(StrataPhase.Ready)); Assert.That(c.Rule.RemainingTime,Is.EqualTo(90));
             Assert.That(c.Rule.Mistakes+c.Rule.LayerCount+c.Rule.PatternCount,Is.Zero); Assert.IsTrue(c.Artifacts.All(a=>!a.IsLocked)); Fits();
