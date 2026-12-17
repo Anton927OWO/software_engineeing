@@ -210,7 +210,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 445845166570156866}
+  m_Father: {fileID: 6586733259943491176}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!108 &1450842963385315983
 Light:
@@ -602,7 +602,6 @@ Transform:
   - {fileID: 571636508942586404}
   - {fileID: 6115979169081298335}
   - {fileID: 4836425779985699730}
-  - {fileID: 4505960113811912820}
   - {fileID: 6586733259943491176}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1017,6 +1016,7 @@ Transform:
   - {fileID: 4544999036677337170}
   - {fileID: 230678461343685560}
   - {fileID: 7757469169711145408}
+  - {fileID: 4505960113811912820}
   m_Father: {fileID: 445845166570156866}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4561388077121321000
@@ -1043,6 +1043,7 @@ MonoBehaviour:
   belowHead: 0.6
   minHeight: 0.7
   maxHeight: 1
+  handleBelowHead: 0.35
 --- !u!1001 &1169171127866735626
 PrefabInstance:
   m_ObjectHideFlags: 0
