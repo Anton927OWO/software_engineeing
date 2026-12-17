@@ -130,9 +130,14 @@ namespace TrackingNIU
             if (LevelSession.IsActive)
                 LevelSession.Abort();
 
-            Run = mixedReality
-                ? new GameRun(includeFinalsLevels, _random, HasLevelScene)
-                : new GameRun(includeFinalsLevels, _random);
+            // 指定亂數種子是為了重現同一局，預覽局也不是真的在玩，兩者都不受上一局影響。
+            bool rotates = randomSeed == 0 && !_stayInScene;
+            Func<LevelId, bool> isPlayable = null;
+            if (mixedReality)
+                isPlayable = HasLevelScene;
+            Run = new GameRun(includeFinalsLevels, _random, isPlayable, rotates ? LastRunLevels.Load() : null);
+            if (rotates)
+                LastRunLevels.Save(Run);
             _startTime = Time.time;
             _finishTime = null;
             Debug.Log($"[GameManager] 新的一局｜館內：{Names(Run.IndoorLevels)}｜戶外：{Names(Run.OutdoorLevels)}");

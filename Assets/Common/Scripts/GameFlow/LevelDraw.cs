@@ -41,5 +41,23 @@ namespace TrackingNIU
             }
             return shuffled.GetRange(0, count);
         }
+
+        /// <summary>優先抽上一局沒出現的關卡，不夠時才從上一局的補。lastRun 為 null 時就是一般的抽法。</summary>
+        public static List<LevelId> Draw(IReadOnlyList<LevelId> pool, int count, Random random, ICollection<LevelId> lastRun)
+        {
+            if (lastRun == null || lastRun.Count == 0)
+                return Draw(pool, count, random);
+
+            var fresh = new List<LevelId>();
+            var repeated = new List<LevelId>();
+            foreach (var id in pool)
+                (lastRun.Contains(id) ? repeated : fresh).Add(id);
+
+            int freshCount = Math.Min(count, fresh.Count);
+            var drawn = Draw(fresh, freshCount, random);
+            drawn.AddRange(Draw(repeated, count - freshCount, random));
+            // 再洗一次順序，新關卡才不會永遠排第一個。
+            return Draw(drawn, drawn.Count, random);
+        }
     }
 }

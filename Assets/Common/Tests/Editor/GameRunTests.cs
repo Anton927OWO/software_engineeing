@@ -74,6 +74,40 @@ namespace TrackingNIU.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 LevelDraw.Draw(new[] { LevelId.Deer, LevelId.Strata }, 3, new Random(1)));
         }
+
+        [Test]
+        public void Draw_PrefersLevelsMissingFromLastRun()
+        {
+            var indoor = new[] { LevelId.Dig, LevelId.Timeline, LevelId.Train };
+            var random = new Random(5);
+            var last = new[] { LevelId.Dig, LevelId.Train };
+            var partners = new HashSet<LevelId>();
+            var first = new HashSet<LevelId>();
+            for (int i = 0; i < 200; i++)
+            {
+                var drawn = LevelDraw.Draw(indoor, 2, random, last);
+                Assert.AreEqual(2, drawn.Distinct().Count());
+                CollectionAssert.Contains(drawn, LevelId.Timeline, "上一局沒出現的一定要抽到");
+                partners.Add(drawn.Single(id => id != LevelId.Timeline));
+                first.Add(drawn[0]);
+            }
+            Assert.AreEqual(2, partners.Count, "另一關仍然隨機");
+            Assert.AreEqual(3, first.Count, "新關卡不會永遠排第一個");
+        }
+
+        [Test]
+        public void NewRun_AlternatesOutdoorLevels()
+        {
+            var random = new Random(8);
+            var run = new GameRun(false, random);
+            for (int i = 0; i < 20; i++)
+            {
+                var last = run.IndoorLevels.Concat(run.OutdoorLevels).ToList();
+                run = new GameRun(false, random, null, last);
+                CollectionAssert.DoesNotContain(last, run.OutdoorLevels[0], "戶外兩關要輪流");
+                Assert.AreEqual(GameRun.IndoorDrawCount, run.IndoorLevels.Count);
+            }
+        }
     }
 
     public class GameRunTests
