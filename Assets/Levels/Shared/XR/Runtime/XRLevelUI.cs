@@ -57,9 +57,10 @@ namespace XunJiYiDa.Levels.Shared.XR
             string knowledge = "")
         {
             Open(Page.Result, result.Cleared ? "通關" : "關卡結束", XRResultPanel.Body(result, score, knowledge));
+            // 過關就往下走；沒過關才把「再玩一次」放在最前面。
+            if (!result.Cleared && onRetry != null)
+                Button("再玩一次", onRetry);
             Button("繼續", onContinue);
-            if (onRetry != null)
-                Button("重試", onRetry);
         }
 
         /// <summary>自訂內容與按鈕的頁面，例如過關後的文物展示。position 是面板下緣中心，預設和其他頁相同。</summary>

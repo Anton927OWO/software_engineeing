@@ -80,6 +80,7 @@ namespace XunJiYiDa.Levels.Prologue.XR.Editor
             SetRef(controller, "closeClip", LoadClip("minimize_006", SharedSounds));
 
             AssetDatabase.SaveAssets();
+            AddMusic(root, "forget_me_not_in_f_major_looped.ogg", .4f);
             SaveScene(scene, ScenePath);
         }
 

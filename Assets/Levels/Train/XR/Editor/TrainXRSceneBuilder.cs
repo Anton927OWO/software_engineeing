@@ -2,6 +2,7 @@ using System.Linq;
 using TMPro;
 using TrackingNIU;
 using TrackingNIU.XR;
+using TrackingNIU.XR.Editor;
 using UnityEditor;
 using UnityEngine;
 using XunJiYiDa.Levels.Shared.XR.Editor;
@@ -66,6 +67,10 @@ namespace XunJiYiDa.Levels.Train.XR.Editor
             SetRefs(controller, "choices", choices.Cast<Object>().ToArray());
             SetRefs(controller, "labels", labels.Cast<Object>().ToArray());
             SetRefs(controller, "earnedCarriages", carriages.Cast<Object>().ToArray());
+            SetRef(controller, "exhibit", ArtifactExhibitBuilder.Create(root.transform,
+                new[] { AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedModelUtility.ArtifactFolder + "DigAgateBead3D.prefab") },
+                Folder + "/Materials"));
+            AddMusic(root.transform, "Spring Spring - The Rainbow Train.ogg", .15f);
             SaveScene(scene, Folder + "/L_Train_XR.unity", addToBuild: false);
             AssetDatabase.SaveAssets();
         }

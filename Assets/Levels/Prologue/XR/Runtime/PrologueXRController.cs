@@ -30,10 +30,9 @@ namespace XunJiYiDa.Levels.Prologue.XR
         [Header("閱讀故事書（桌面座標）")]
         [SerializeField, Tooltip("翻開後書背中央的位置")]
         Vector3 readingPosition = new Vector3(0f, 0.35f, 0.08f);
-        [SerializeField, Tooltip("閱讀時按鈕的位置，在書的下方")]
-        Vector3 readingPanelPosition = new Vector3(0f, 0.075f, -0.14f);
-        [SerializeField, Range(0.4f, 1f)] float readingPanelScale = 0.72f;
-        [SerializeField, Range(0f, 60f)] float readingPanelTilt = 28f;
+        [SerializeField, Tooltip("閱讀時按鈕相對書背中央的位置，緊貼書的下緣，才不會擋到地圖")]
+        Vector3 readingButtonOffset = new Vector3(0f, -0.244f, -0.02f);
+        [SerializeField, Range(0.4f, 1f)] float readingButtonScale = 0.62f;
 
         [Header("音效（可留空）")]
         [SerializeField] AudioSource sfx;
@@ -127,15 +126,16 @@ namespace XunJiYiDa.Levels.Prologue.XR
             var book = landmark.Book;
             Play(openClip);
             _panel.Hide();
-            var opening = StartCoroutine(book.OpenAt(landmark.BookStart, ReadingPose()));
+            var reading = ReadingPose();
+            var opening = StartCoroutine(book.OpenAt(landmark.BookStart, reading));
             yield return new WaitForSeconds(1.2f);
 
             // 已經讀過或讀得快的人，可以不等文字一行行出現。
-            ReadingPage("全部顯示", book.RevealAll);
+            ReadingButton(reading, "全部顯示", book.RevealAll);
             yield return opening;
 
             var isDone = false;
-            ReadingPage("收進知識之林", () => isDone = true);
+            ReadingButton(reading, "收進知識之林", () => isDone = true);
             while (!isDone)
                 yield return null;
 
@@ -167,12 +167,13 @@ namespace XunJiYiDa.Levels.Prologue.XR
             return new Pose(position, Quaternion.LookRotation(direction, Vector3.up));
         }
 
-        void ReadingPage(string button, Action onClick)
+        /// <summary>閱讀時只留一顆按鈕，和書同一個角度。</summary>
+        void ReadingButton(Pose reading, string button, Action onClick)
         {
             Page("", "", button, onClick);
-            _panel.transform.localPosition = readingPanelPosition;
-            _panel.transform.localRotation = Quaternion.Euler(readingPanelTilt, 0f, 0f);
-            _panel.transform.localScale = _panelScale * readingPanelScale;
+            _panel.SetBackgroundVisible(false);
+            _panel.transform.SetPositionAndRotation(reading.position + reading.rotation * readingButtonOffset, reading.rotation);
+            _panel.transform.localScale = _panelScale * readingButtonScale;
         }
 
         IEnumerator BounceBox()
@@ -217,6 +218,7 @@ namespace XunJiYiDa.Levels.Prologue.XR
         void Continue()
         {
             Play(clickClip);
+            _panel.Hide();
             if (LevelSession.IsActive && LevelSession.HasReported)
                 LevelSession.Exit();
         }
@@ -226,6 +228,7 @@ namespace XunJiYiDa.Levels.Prologue.XR
             _panel.transform.localPosition = panelPosition;
             _panel.transform.localRotation = Quaternion.identity;
             _panel.transform.localScale = _panelScale;
+            _panel.SetBackgroundVisible(true);
             _panel.SetText(title, body);
             _panel.ClearButtons();
             _panel.Show();

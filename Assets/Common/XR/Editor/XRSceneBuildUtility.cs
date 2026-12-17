@@ -152,6 +152,27 @@ namespace TrackingNIU.XR.Editor
             return font;
         }
 
+        /// <summary>指定這個場景的背景音樂，曲子放在 Common/audio。</summary>
+        public static SceneMusic AddMusic(Transform root, string fileName, float volume)
+        {
+            var go = new GameObject("SceneMusic");
+            go.transform.SetParent(root, false);
+            var music = go.AddComponent<SceneMusic>();
+            SetRef(music, "clip", LoadMusic(fileName));
+            var data = new SerializedObject(music);
+            data.FindProperty("volume").floatValue = volume;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return music;
+        }
+
+        public static AudioClip LoadMusic(string fileName)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Common/audio/" + fileName);
+            if (clip == null)
+                Debug.LogWarning($"[MR 建置] 找不到背景音樂 {fileName}。");
+            return clip;
+        }
+
         public static void SaveScene(Scene scene, string path, bool addToBuild = true)
         {
             EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));

@@ -158,7 +158,7 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Click("開始清理"); Complete(); yield return null;
             Assert.IsTrue(LevelSession.Result.Cleared);
             Assert.That(flow.Result.FoundCount, Is.EqualTo(3));
-            Assert.IsFalse(Source("Music").isPlaying);
+            Assert.IsTrue(Source("Music").isPlaying, "過關後看文物時音樂繼續。");
             var frozen = flow.Result;
             Assert.IsFalse(ui.Panel.GetComponentsInChildren<Button>().Any(button => button.GetComponentInChildren<TMP_Text>().text == "文物知識"),
                 "成功後保留0.5秒過渡。");
@@ -188,6 +188,10 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Click("看分數"); yield return null;
             Assert.That(Text(), Does.Contain($"本關得分 {flow.Result.Score.Total} 分"));
             Assert.That(exhibit.Index, Is.EqualTo(-1), "看分數時文物收起來");
+            Click("再看文物"); yield return null;
+            Assert.That(exhibit.Index, Is.EqualTo(0));
+            for (int i = 0; i < 2; i++) { Click("下一頁"); yield return null; }
+            Click("看分數"); yield return null;
             Click("繼續"); yield return null;
             Assert.IsFalse(LevelSession.IsActive);
             Assert.IsTrue(flow.HasExited);
@@ -218,7 +222,7 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
             Assert.That(flow.Result.State, Is.EqualTo(DigChallengeState.DamagedOut));
             Assert.That(flow.Result.Score.MistakePenalty, Is.EqualTo(150));
             yield return null;
-            Click("再試一次");
+            Click("再玩一次");
             yield return null; yield return null; yield return null;
             Bind();
             Assert.That(flow.Rule.State, Is.EqualTo(DigChallengeState.Ready));
@@ -243,7 +247,7 @@ namespace XunJiYiDa.Levels.Dig.XR.PlayMode.Tests
                 controller.AdvancePhysics(60);
                 yield return null;
                 Assert.IsTrue(flow.CanRetry);
-                Click("再試一次");
+                Click("再玩一次");
                 // 場景重載與模擬器初始化跨多幀，等實際完成而非假定匯入後0.4秒已有八個更新幀。
                 for (int frame = 0; frame < 8; frame++) yield return null;
                 float deadline = Time.realtimeSinceStartup + 3;

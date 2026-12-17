@@ -15,7 +15,9 @@
 
 ### 共用關卡流程
 
-新關卡可繼承 `XRLevelController` 並綁定 prefab。實作關卡 ID、說明、進度、提示、知識卡以及 `Prepare` 和 `SetPlayControls`。在 `Advance` 推進關卡專屬動畫和規則。只有進入遊玩後才計時，手把選單鍵和 HUD 的暫停按鈕共用同一流程。用 `IsPlaying` 擋住非遊玩中的互動，用 `RecordMistake()` 和 `CompleteLevel()` 記錄結果；有部分配對時覆寫 `MatchedPairs`。要讓玩家看完解說再繼續時，覆寫 `NextLabel` 與 `OnNext`，並用 `IsClockRunning` 停住倒數。過關後要展示獎勵文物時，覆寫 `HasReward`、`PrepareReward` 與 `ShowReward`，看完後呼叫 `ShowScore()` 顯示得分。過關順序一律是先看文物，再看分數。
+新關卡可繼承 `XRLevelController` 並綁定 prefab。實作關卡 ID、說明、進度、提示、知識卡以及 `Prepare` 和 `SetPlayControls`。在 `Advance` 推進關卡專屬動畫和規則。只有進入遊玩後才計時，手把選單鍵和 HUD 的暫停按鈕共用同一流程。用 `IsPlaying` 擋住非遊玩中的互動，用 `RecordMistake()` 和 `CompleteLevel()` 記錄結果；有部分配對時覆寫 `MatchedPairs`。要讓玩家看完解說再繼續時，覆寫 `NextLabel` 與 `OnNext`，並用 `IsClockRunning` 停住倒數。關卡目標達成、只剩看說明時讓 `IsFinished` 傳回 true，HUD 就不再顯示暫停。過關後要展示獎勵文物時，用 `ArtifactExhibitBuilder` 建立展示台、連到控制器的 `exhibit`，並覆寫 `RewardText`。過關順序一律是先看文物，再看分數，得分頁可以按「再看文物」回去；沒過關時則是「再玩一次」。
+
+背景音樂用場景裡的 `SceneMusic` 指定，從介紹開始播，暫停時一起停，沒過關時淡出。
 
 共用控制器會呼叫團隊的 `LevelSession.Report`，並在按繼續時呼叫 `Exit`。重試使用 `LevelSession.Retry` 重新載入關卡。暫停時選擇離開會以未通關回報本次進度。需自行管理流程的關卡也可只呼叫面板 API。
 

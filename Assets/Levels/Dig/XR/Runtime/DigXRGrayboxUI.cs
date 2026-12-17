@@ -41,6 +41,8 @@ namespace XunJiYiDa.Levels.Dig.XR
         float successPanelAt = float.NaN;
 
         public WorldPanel Panel => panel;
+        /// <summary>正在載入下一個場景，面板要收起來。單關測試沒有下一個場景，所以留著說明。</summary>
+        bool IsLeaving => flow.HasExited && !flow.Result.IsTestRun;
         public DigXRFlow Flow => flow;
 
         void OnEnable()
@@ -82,7 +84,7 @@ namespace XunJiYiDa.Levels.Dig.XR
 
         void LateUpdate()
         {
-            if (panel == null || flow.Rule == null) return;
+            if (panel == null || flow.Rule == null || IsLeaving) return;
             if (flow.Rule.State == DigChallengeState.Ready)
             {
                 var core = MRCore.Instance;
@@ -182,6 +184,7 @@ namespace XunJiYiDa.Levels.Dig.XR
             panel.ClearButtons();
             SetText("通關", $"本關得分 {flow.Result.Score.Total} 分");
             panel.AddButton("繼續", Continue);
+            ViewButton("再看文物", () => ShowKnowledge(0));
         }
 
         void OnFeedback(int zone, DigBrushFeedback feedback)
@@ -194,10 +197,11 @@ namespace XunJiYiDa.Levels.Dig.XR
         void Refresh()
         {
             if (panel == null || flow.Rule == null) return;
+            if (IsLeaving) { panel.Hide(); return; }
             if (flow.HasExited)
             {
                 panel.ClearButtons();
-                SetText(flow.Result.IsTestRun ? "單關測試結束" : "返回地圖", "結果已交給共用系統。\n單關測試可停止 Play 後重新開始。");
+                SetText("單關測試結束", "結果已交給共用系統。\n單關測試可停止 Play 後重新開始。");
                 return;
             }
             if (auxiliaryPage) return;
@@ -232,7 +236,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 }
                 else
                 {
-                    panel.AddButton("再試一次", Retry);
+                    panel.AddButton("再玩一次", Retry);
                     panel.AddButton("繼續", Continue);
                 }
             }
@@ -248,7 +252,7 @@ namespace XunJiYiDa.Levels.Dig.XR
                 var result = flow.Result;
                 string title = rule.State == DigChallengeState.TimedOut ? "時間到，清理未完成"
                     : rule.State == DigChallengeState.DamagedOut ? "文物損傷達到上限" : "本關已結束";
-                SetText(title, $"已發掘 {result.FoundCount}/3 件　損傷 {result.DamageCount}/3\n可以再試一次，或繼續旅程。\n成績將於旅程最後統一結算。");
+                SetText(title, $"已發掘 {result.FoundCount}/3 件　損傷 {result.DamageCount}/3\n可以再玩一次，或繼續旅程。\n成績將於旅程最後統一結算。");
             }
             else
             {

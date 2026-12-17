@@ -9,7 +9,11 @@ namespace XunJiYiDa.Levels.Shared.XR
     /// <summary>管理介紹、計時、暫停和回報時機。各關只處理玩法。</summary>
     public abstract class XRLevelController : MonoBehaviour
     {
+        private static readonly Vector3 RewardPanelPosition = new Vector3(0f, 0.20f, 0.28f);
+        private static readonly Vector3 RewardPosition = new Vector3(0f, 0.145f, 0f);
+
         [SerializeField] private XRLevelUI ui;
+        [SerializeField, Tooltip("過關後展示的文物；沒有獎勵的關卡留空")] private ArtifactExhibit exhibit;
 
         private LevelContext context;
         private bool transitioning;
@@ -28,6 +32,10 @@ namespace XunJiYiDa.Levels.Shared.XR
         protected virtual bool IsClockRunning => true;
         /// <summary>有文字時，HUD 會多一個按鈕讓玩家決定何時往下走。</summary>
         protected virtual string NextLabel => null;
+        /// <summary>關卡目標已達成、只剩看說明時傳回 true。這時不再顯示暫停。</summary>
+        protected virtual bool IsFinished => false;
+        /// <summary>過關後展示文物時的說明，最多兩行。</summary>
+        protected virtual string RewardText => "";
 
         protected void Start()
         {
@@ -89,22 +97,28 @@ namespace XunJiYiDa.Levels.Shared.XR
         protected abstract void SetPlayControls(bool enabled);
         protected virtual void Advance(float seconds) { }
         protected virtual void OnNext() { }
-        /// <summary>過關後要先展示獎勵文物再看分數時傳回 true。</summary>
-        protected virtual bool HasReward => false;
-        /// <summary>展示文物之前呼叫，用來收起桌上的關卡內容。</summary>
-        protected virtual void PrepareReward() { }
-        /// <summary>展示文物。看完後要呼叫 ShowScore。</summary>
-        protected virtual void ShowReward() { }
-        /// <summary>文物看完後的得分頁。</summary>
-        protected void ShowScore()
-            => ui.ShowPage("通關", score.IsScored ? $"本關得分 {score.Total} 分" : "", null, ("繼續", Continue), ("重試", Retry));
-        protected XRLevelUI UI => ui;
+
+        /// <summary>展示本關的文物，看完再看分數。</summary>
+        private void ShowReward()
+        {
+            ui.ShowPage(LevelCatalog.GetArtifactName(context.Artifact), RewardText, RewardPanelPosition, ("看分數", ShowScore));
+            var viewer = MRCore.Instance != null && MRCore.Instance.Head != null
+                ? MRCore.Instance.Head.position : transform.TransformPoint(new Vector3(0f, 0.4f, -0.5f));
+            exhibit.Show(0, transform.TransformPoint(RewardPosition), viewer);
+        }
+
+        /// <summary>文物看完後的得分頁，可以回去再看一次文物。</summary>
+        private void ShowScore()
+        {
+            exhibit.Hide();
+            ui.ShowPage("通關", score.IsScored ? $"本關得分 {score.Total} 分" : "", null, ("繼續", Continue), ("再看文物", ShowReward));
+        }
 
         private void TogglePause()
         {
             if (transitioning || Attempt == null)
                 return;
-            if (Attempt.State == LevelState.Running)
+            if (Attempt.State == LevelState.Running && !IsFinished)
                 Attempt.SetPaused(PauseReason.Manual, true);
             else if (Attempt.State == LevelState.Paused && Attempt.PauseReasons.HasFlag(PauseReason.Manual))
                 Resume();
@@ -115,6 +129,7 @@ namespace XunJiYiDa.Levels.Shared.XR
         private void OnStateChanged(LevelState state)
         {
             controlsDirty = true;
+            MusicPlayer.SetPaused(state == LevelState.Paused);
             if (state == LevelState.Running)
                 RefreshHud();
             else if (state == LevelState.Paused)
@@ -122,8 +137,8 @@ namespace XunJiYiDa.Levels.Shared.XR
         }
 
         private void RefreshHud()
-            => ui.ShowHud(context, Attempt.RemainingTime, Attempt.MistakeCount, Progress, Message, TogglePause,
-                NextLabel, OnNext);
+            => ui.ShowHud(context, Attempt.RemainingTime, Attempt.MistakeCount, Progress, Message,
+                IsFinished ? null : TogglePause, NextLabel, OnNext);
 
         private TeamResult Payload(bool cleared)
             => new TeamResult
@@ -138,9 +153,11 @@ namespace XunJiYiDa.Levels.Shared.XR
         {
             var payload = Payload(result.Success);
             score = TeamSession.Report(payload);
-            if (payload.Cleared && HasReward)
+            if (!payload.Cleared)
+                MusicPlayer.Stop();
+            if (payload.Cleared && exhibit != null)
             {
-                PrepareReward();
+                exhibit.HideLevel();
                 ShowReward();
                 return;
             }

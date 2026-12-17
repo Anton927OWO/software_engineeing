@@ -1527,6 +1527,15 @@ MonoBehaviour:
   resultsPanelPosition: {x: 0, y: 0.2, z: 0.24}
   results: {fileID: 1621416480}
   resultsPanelScale: 0.8
+  titleMusic:
+    clip: {fileID: 8300000, guid: fd8c5544353d4047897c41dba1cc3af4, type: 3}
+    volume: 0.3
+  mapMusic:
+    clip: {fileID: 8300000, guid: 4a9da529399342b4aaf74acc48bd1248, type: 3}
+    volume: 0.18
+  resultsMusic:
+    clip: {fileID: 8300000, guid: 1037749e880b4ad0a7c39de1fe459592, type: 3}
+    volume: 0.1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

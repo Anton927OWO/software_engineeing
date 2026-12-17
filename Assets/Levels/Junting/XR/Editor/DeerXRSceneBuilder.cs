@@ -32,6 +32,7 @@ namespace XunJiYiDa.Levels.Junting.XR.Editor
             SetRef(controller, "font", LoadFont());
             SetRef(controller, "exhibit", ArtifactExhibitBuilder.Create(root.transform, new[] { GoldenCarpBuilder.Build() },
                 "Assets/Levels/Junting/XR/Materials"));
+            AddMusic(root.transform, "Exploration Theme.ogg", .35f);
             SaveScene(scene, ScenePath, addToBuild: false);
             AssetDatabase.SaveAssets();
         }

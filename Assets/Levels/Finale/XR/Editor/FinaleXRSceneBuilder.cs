@@ -52,6 +52,7 @@ namespace XunJiYiDa.Levels.Finale.XR.Editor
             SetRefs(controller, "cards", cards.Cast<Object>().ToArray());
             SetRefs(controller, "pictures", pictures.Cast<Object>().ToArray());
             SetRefs(controller, "exhibits", exhibits.Cast<Object>().ToArray());
+            AddMusic(root.transform, "cynicmusic - Happy Lullaby (song17).mp3", .12f);
             SaveScene(scene, Folder + "/L_Finale_XR.unity", addToBuild: false);
             AssetDatabase.SaveAssets();
         }
